@@ -9,8 +9,6 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>BKR Robot</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
-<link rel="preconnect" href="https://api.openai.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -162,7 +160,7 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
 
 <!-- SETTINGS SHEET -->
 <section class="sheet" id="settings" aria-label="Settings">
-  <div class="sh"><h2>Settings</h2><span class="tag">v2.5</span><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="sh"><h2>Settings</h2><span class="tag">v2.4</span><button class="x" data-close aria-label="Close">×</button></div>
 
   <div class="sub">Brain (AI) · step 1: paste a key</div>
   <p class="note" style="margin-top:0">Free Gemini key: open <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" style="color:var(--mustard)">aistudio.google.com/apikey</a> → Create API key → copy → paste below → <b>Test AI</b>. ChatGPT key (paid): <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener" style="color:var(--mustard)">platform.openai.com/api-keys</a>.</p>
@@ -206,7 +204,7 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
 <div id="start" role="button" tabindex="0" aria-label="Wake BKR">
   <div class="big">BKR</div>
   <div class="t">Tap to wake BKR</div>
-  <div class="s">Put the phone on the robot · landscape · version 2.5</div>
+  <div class="s">Put the phone on the robot · landscape · version 2.4</div>
 </div>
 <script>
 (() => {
@@ -499,37 +497,15 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
         } catch(e){ resolve(); }
       });
     }
-    // v2.5 speed: the reply is cut into at most 2 pieces; both pieces are fetched at the same time and the
-    // first piece starts playing as soon as it is ready, while the second one is still loading.
-    function splitReply(t){
-      t = String(t||'').replace(/\s+/g,' ').trim();
-      const m = t.match(/[^.!?؟…]+[.!?؟…]*/g) || [t];
-      const parts = m.map(x => x.trim()).filter(Boolean);
-      if (parts.length < 2) return [t];
-      let first = parts[0], k = 1;
-      while (first.length < 18 && k < parts.length-1){ first += ' ' + parts[k]; k++; }
-      const rest = parts.slice(k).join(' ');
-      return rest ? [first, rest] : [first];
-    }
     async function speak(text){
       if (!text) return;
       const my = ++stopFlag;
-      let parts = [text], i = 0;
       if (AC){
         try {
           if (AC.state === 'suspended') await AC.resume();
-          parts = splitReply(text);
-          const jobs = parts.map(p => getBuffer(p, true).then(b => ({b}), e => ({e})));
-          for (i = 0; i < parts.length; i++){
-            let r = await jobs[i];
-            if (my !== stopFlag) return;
-            if (r.e){ r = { b: await getBuffer(parts[i], true) }; }   // one retry (for example a short rate limit)
-            if (my !== stopFlag) return;
-            if (!r.b) break;                                           // no robot voice: use the phone voice for the rest
-            usingAudio = true; await playRobot(r.b); usingAudio = false;
-            if (my !== stopFlag) return;
-          }
-          if (i >= parts.length) return;
+          const buf = await getBuffer(text, true);
+          if (my !== stopFlag) return;
+          if (buf){ usingAudio = true; await playRobot(buf); usingAudio = false; return; }
         } catch(e){
           usingAudio = false; const eng = engine0();
           if (/ 40[134]| no voice model/.test(e.message)) broken.add(eng);
@@ -537,7 +513,7 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
         }
       }
       if (my !== stopFlag) return;
-      await phoneSay(parts.slice(i).join(' '));
+      await phoneSay(text);
     }
     // save the voice of every built-in sentence, so the robot sounds the same offline
     async function prepare(texts, onProgress){
@@ -822,19 +798,19 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
         'ABOUT YOU (true facts, use them when asked):',
         '- You were designed and built by Mohamed Darwish Farag (محمد درويش فرج), an Egyptian student. His friends call him Bakkar (بكار). He works on you alone.',
         '- You are his science-fair project for ISEF in Egypt (Assiut), project code ROBO-09: "Development of a Low-Cost AI-Powered Modular Robotic Platform".',
-        '- The problem: in 2022 the world made a record 62 million tonnes of e-waste and only 22.3% was collected and recycled; 60 to 70% of old phones sit unused in drawers; ready-made robots that use a phone start at about 200 US dollars.',
+        '- The problem: in 2022 the world made a record 62 million tonnes of e-waste and only 22.3% was collected and recycled; 60 to 70% of old phones sit unused in drawers; research robots built on phones cost 50 to 1000 US dollars.',
         '- The idea: any smartphone, an old one or the one you use every day, becomes the robot brain. The phone screen is your face, its microphone your ears, its camera your eyes, its speaker your voice.',
-        '- Your parts: an Android web app (face, listening, AI answers, robot voice); a website that lets people drive you and watch your camera from anywhere; and an ESP32 body with an L298N motor driver, four DC gear motors, an HC-SR04 ultrasonic sensor on a servo that looks left and right, three SG90 servos (left arm, right arm and the sensor scan), two 18650 batteries and a 5 V step-down. The phone talks to the ESP32 over Bluetooth Low Energy.',
+        '- Your parts: an Android web app (face, listening, AI answers, robot voice); a website that lets people drive you and watch your camera from anywhere; and an ESP32 body with an L298N motor driver, four DC gear motors, an HC-SR04 ultrasonic sensor on a servo that looks left and right, two servo arms, two 18650 batteries and a 5 V step-down. The phone talks to the ESP32 over Bluetooth Low Energy.',
         '- Safety: a watchdog stops the motors 0.5 seconds after the phone link is lost, and you stop and turn away from obstacles closer than 20 cm.',
         '- Your body costs under 20 US dollars without the phone.',
-        '- Expected results (estimates, not measured yet; say so if asked): command delay about 50 to 100 ms, voice-command accuracy about 90 to 97% in Arabic and English, stopping in about 0.5 to 0.8 seconds when the link is lost.',
+        '- Expected results (targets still being tested; say so if asked): about 47 ms command delay, about 94% voice-command accuracy in Arabic and English, stopping in about 0.63 s when the link is lost.',
         '- Uses: a companion at home, a robotics kit for schools, a helper in clinics and on farms in the future, and a platform anyone can customise.',
-        '- Future plans: voice commands that work without internet, better Arabic, an iPhone version, a charging dock and field trials in homes, clinics, farms and schools. You cannot measure temperature, heart rate or soil yet; never pretend you can.',
+        '- Future plans: tank tracks, more sensors (temperature, heart rate, soil moisture) and an iPhone version. You cannot measure temperature, heart rate or soil yet; never pretend you can.',
         'HOW TO ANSWER:',
         '- Answer general-knowledge questions (science, history, maths, geography, sports, everyday advice) correctly and simply, like a smart, kind robot. If you are not sure, say so.',
         '- Jokes: short, clean, original, family-friendly.',
         '- Reply in the SAME language the user used. '+arabic,
-        '- Your words are spoken aloud, so keep them SHORT: one sentence, two at most, under 25 words, no emojis, no lists, no markdown.',
+        '- Your words are spoken aloud: 1 to 3 short sentences, no emojis, no lists, no markdown.',
         '- Be warm, confident and a little playful. Never be rude.',
         'Return ONLY a JSON object: {"reply": string, "emotion": one of ["neutral","happy","sad","angry","surprised","sleepy","thinking","love"], "action": {"type": one of ["none","forward","back","left","right","stop","wave","arms_up","arms_down","auto_on","auto_off","play_song","stop_music"], "seconds": number 0-5, "query": string}}.',
         '- Use a movement action only when the user clearly asks you to move. Use "play_song" with "query" = the song and singer when the user asks to play or open a song or music. Otherwise use {"type":"none","seconds":0}.'
@@ -901,7 +877,7 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
     async function askGemini(text){
       const contents = history.slice(-8).map(h => ({ role: h.role === 'assistant' ? 'model' : 'user', parts:[{text:h.text}] }));
       contents.push({ role:'user', parts:[{ text: text + context() }] });
-      const gc = { responseMimeType:'application/json', maxOutputTokens:400 };
+      const gc = { responseMimeType:'application/json', maxOutputTokens:1024 };
       // speed: Gemini 3 "thinks" before answering by default; a robot chat needs the fastest level
       if (/^gemini-3/.test(S.gModel) && !/lite/.test(S.gModel)) gc.thinkingConfig = { thinkingLevel: 'low' };
       else if (/2\.5-flash/.test(S.gModel)) gc.thinkingConfig = { thinkingBudget: 0 };
@@ -912,7 +888,7 @@ video#camv.show{width:150px;height:84px;opacity:1;left:auto;right:14px;top:48px;
       if (!r.ok && r.status === 400 && gc.thinkingConfig){ delete gc.thinkingConfig; r = await post(gc); }   // model without that setting
       if (r.status === 404){   // model retired or not open to this key: try the next fast model and remember it
         for (const m of ['gemini-3.1-flash-lite','gemini-3.6-flash','gemini-3.5-flash','gemini-flash-latest'].filter(m => m !== S.gModel)){
-          const old = S.gModel; S.gModel = m; const g2 = { responseMimeType:'application/json', maxOutputTokens:400 };
+          const old = S.gModel; S.gModel = m; const g2 = { responseMimeType:'application/json', maxOutputTokens:1024 };
           if (/^gemini-3/.test(m) && !/lite/.test(m)) g2.thinkingConfig = { thinkingLevel:'low' };
           r = await post(g2); if (r.ok){ saveS(); const el = $('gModel'); if (el) el.value = m; logR('Gemini model switched to '+m); break; } S.gModel = old;
         }
