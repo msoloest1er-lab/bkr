@@ -218,6 +218,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <div class="t">Tap to wake BKR</div>
   <div class="s">Put the phone on the robot · landscape works best</div>
 </div>
+<script src="vision-worker.js"></script>
 <script src="vision.js"></script>
 <script>
 (() => {
@@ -226,7 +227,14 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   const C = $('face'), ctx = C.getContext('2d');
   const MUSTARD = '#E9A91B', CREAM = '#F4ECDA', INK = '#0E0C09';
   let W = 0, H = 0, DPR = 1;
-  function resize(){ DPR = Math.min(window.devicePixelRatio||1, 2); W = innerWidth; H = innerHeight; C.width = W*DPR; C.height = H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+  // v6: sharpness is capped at 1.5x and lowered automatically if the phone can't keep up
+  let dprCap = 1.5, bgGrad = null, ftAvg = 16, ftLast = 0, ftCheck = 0;
+  function resize(){ DPR = Math.min(window.devicePixelRatio||1, dprCap); W = innerWidth; H = innerHeight; C.width = Math.round(W*DPR); C.height = Math.round(H*DPR); ctx.setTransform(DPR,0,0,DPR,0,0); bgGrad = null; }
+  function frameStats(t){
+    if (ftLast){ const d = Math.min(100, t - ftLast); ftAvg = ftAvg*0.95 + d*0.05; }
+    ftLast = t;
+    if (t > ftCheck){ ftCheck = t + 3000; if (ftAvg > 24 && dprCap > 1 && !document.hidden){ dprCap = Math.max(1, dprCap - 0.25); resize(); logR && logR('screen quality lowered to ' + dprCap + 'x (frame ' + ftAvg.toFixed(0) + ' ms)'); } }
+  }
   addEventListener('resize', resize); resize();
 
   // =====================================================================
@@ -607,7 +615,7 @@ Object.assign(FX,{
 
 
   function draw(t){
-    FH = H;
+    FH = H; frameStats(t);
     const x = EX[asleep ? 'sleepy' : mood] || EX.neutral;
     if (x !== lastX){ const ns = [shapeOf(x,'L'), shapeOf(x,'R')]; if (ns[0] !== shapes[0] || ns[1] !== shapes[1]){ oldShapes = shapes; chg = t; } shapes = ns; lastX = x; }
     const dyn = x.dyn ? x.dyn(t) : null;
@@ -637,8 +645,8 @@ Object.assign(FX,{
     const k = (t-chg)/110; let sh = shapes, sq = 1; if (k < 1){ sh = oldShapes; sq = 1-.95*k; } else if (k < 2){ sq = .05+.95*(k-1); }
 
     ctx.fillStyle = INK; ctx.fillRect(0,0,W,H);
-    const g = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
-    g.addColorStop(0,'rgba(233,169,27,0.05)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    if (!bgGrad){ bgGrad = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7); bgGrad.addColorStop(0,'rgba(233,169,27,0.05)'); bgGrad.addColorStop(1,'rgba(0,0,0,0)'); }
+    ctx.fillStyle = bgGrad; ctx.fillRect(0,0,W,H);
 
     let ox = 0, oy = 0, rot = x.tilt || 0;
     if (x.bob){ const [a,p,hop] = x.bob; const s = Math.sin(t/p*Math.PI); oy += -(hop?Math.abs(s):s)*a*base*.5; }

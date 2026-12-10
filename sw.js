@@ -1,9 +1,9 @@
-// BKR service worker v5: app files = network first (updates show right away), cached copy when offline.
+// BKR service worker v6: app files = network first (updates show right away), cached copy when offline.
 // Face-tracking library and model (jsdelivr + Google storage) = cache first, so tracking also works offline after the first load.
 // API calls (POST) and all other sites are never cached.
-const CACHE = 'bkr-v5';
+const CACHE = 'bkr-v6';
 const LIBS = 'bkr-libs-1';
-const FILES = ['./', './index.html', './vision.js', './plus.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const FILES = ['./', './index.html', './vision.js', './vision-worker.js', './plus.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 const LIB_HOSTS = ['https://cdn.jsdelivr.net/npm/@mediapipe/', 'https://cdn.jsdelivr.net/npm/@vladmandic/', 'https://storage.googleapis.com/mediapipe-models/'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== LIBS).map(k => caches.delete(k)))).then(() => self.clients.claim())));

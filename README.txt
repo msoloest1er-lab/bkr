@@ -56,3 +56,10 @@ Say it (English or Arabic) or use the Test panel:
 - "desk mode" (big clock), "controller" (drive the body: joystick or tilt the phone, kid mode),
   "follow my hand", "weather".
 - Tap the face 4 times fast: blasters. Lift the robot: "Where are you taking me?". Asleep: he dreams.
+
+---------------------------------------------------------------
+v6 (2026-12-10) - smoother
+Upload: index.html, vision.js, vision-worker.js (NEW), plus.js, sw.js, README.txt
+- Face and hand recognition moved to a background worker (vision-worker.js), so the eyes no longer stutter.
+- Camera frames are shrunk before recognition; hand gestures check 4 times a second.
+- Screen sharpness capped at 1.5x, and lowered automatically if the phone is slow.

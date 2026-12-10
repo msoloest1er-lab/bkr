@@ -501,7 +501,7 @@ window.BKRPlus = (() => {
   // HAND GESTURES (✌️ photo, 👍 proud, ✋ stop / hello, 🤟 love, ☝️ idea, 👎 sad, ✊ game face)
   // =====================================================================
   let handFollowUntil = 0, gHeld = { name: '', since: 0 }, gCool = 0;
-  async function startHands() { if (!window.BKRVision || BKRVision.handsRunning) return; try { const v = await cam(); await BKRVision.startHands(v, 6); } catch (e) { B.note && B.note('Hand gestures could not start: ' + e.message); } }
+  async function startHands() { if (!window.BKRVision || BKRVision.handsRunning) return; try { const v = await cam(); await BKRVision.startHands(v, 4); } catch (e) { B.note && B.note('Hand gestures could not start: ' + e.message); } }
   function onHand(h) {
     const now = performance.now();
     if (h.found && now < handFollowUntil) { B.Follow.onFace(h.x); B.gazeT = { x: clamp(-h.x * 1.1, -1, 1), y: clamp(h.y * .7, -1, 1) }; }
