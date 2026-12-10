@@ -94,6 +94,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <span class="logo">BKR</span>
   <span class="chip btnchip" id="bleChip" role="button" tabindex="0" aria-label="Connect the robot body"><span class="dot" id="bleDot"></span><span id="bleTxt">Robot body · tap to connect</span></span>
   <span class="chip btnchip" id="langChip" role="button" tabindex="0" aria-label="Switch listening language">EN</span>
+  <span class="chip" id="wakeChip" hidden>listening for "Hey BKR"</span>
   <span class="chip" id="remChip" hidden><span class="dot" id="remDot"></span><span id="remTxt">Remote</span></span>
   <span class="spacer"></span>
   <span class="chip" id="moodChip">mood · neutral</span>
@@ -112,8 +113,15 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
 <!-- TEST PANEL -->
 <section class="sheet" id="demo" aria-label="Test panel">
   <div class="sh"><h2>Test</h2><span class="tag" id="testTag">real commands</span><button class="x" data-close aria-label="Close">×</button></div>
-  <div class="sub">Expressions</div>
-  <div class="grid" id="exprs"></div>
+  <div class="sub">Games</div>
+  <div class="grid">
+    <button class="pill" data-game="menu">Let's play</button>
+    <button class="pill" data-game="guess">Guess the number</button>
+    <button class="pill" data-game="rps">Rock paper scissors</button>
+    <button class="pill" data-game="riddle">Riddles</button>
+  </div>
+  <div class="sub">Expressions (100)</div>
+  <div id="exprs"></div>
   <div class="sub">Talk</div>
   <div class="grid">
     <button class="pill" id="tIntroEn">Introduce yourself</button>
@@ -151,12 +159,21 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <div class="row"><span>Avoid obstacles when I drive forward</span><input type="checkbox" id="avoid" checked aria-label="Avoid obstacles"></div>
 
   <div class="sub">Brain (AI)</div>
-  <div class="field"><label for="prov">AI provider</label><select id="prov"><option value="gemini">Google Gemini</option><option value="openai">OpenAI ChatGPT</option><option value="none">None (built-in answers only)</option></select></div>
+  <div class="field"><label for="prov">AI provider</label><select id="prov"><option value="gemini">Google Gemini</option><option value="openai">OpenAI ChatGPT</option><option value="none">None (built-in answers only)</option><option value="device">On-device AI (no key, only if Chrome supports it)</option></select></div>
   <div class="field"><label for="gKey">Gemini API key</label><input id="gKey" type="password" autocomplete="off" placeholder="From aistudio.google.com · stays on this phone"></div>
   <div class="field"><label for="gModel">Gemini model</label><input id="gModel" value="gemini-2.5-flash"></div>
   <div class="field"><label for="oKey">OpenAI API key</label><input id="oKey" type="password" autocomplete="off" placeholder="From platform.openai.com · stays on this phone"></div>
   <div class="field"><label for="oModel">OpenAI model</label><input id="oModel" value="gpt-4o-mini"></div>
   <div class="inline"><button class="btn" id="testAI">Test AI</button><span class="note" id="aiOut"></span></div>
+
+  <div class="sub">Personality &amp; memory (new)</div>
+  <div class="field"><label for="owner">Your name (BKR remembers it)</label><input id="owner" placeholder="e.g. Mohamed"></div>
+  <div class="field"><label for="persona">Personality</label><select id="persona"><option value="playful">Playful &amp; curious</option><option value="calm">Calm &amp; polite</option><option value="funny">Funny</option></select></div>
+  <div class="row"><span>Remember our chats (also answers old questions offline)</span><input type="checkbox" id="memOn" aria-label="Remember chats"></div>
+  <div class="row"><span>Idle life: shows moods on his own when nobody talks</span><input type="checkbox" id="idleLife" aria-label="Idle life"></div>
+  <div class="row"><span>Talks on his own now and then (suggestions)</span><input type="checkbox" id="chatty" aria-label="Talk on his own"></div>
+  <div class="inline"><button class="btn" id="memShow">Show memory</button><button class="btn" id="memClear">Forget everything</button></div>
+  <div class="res" id="memOut" hidden></div>
 
   <div class="sub">Voice</div>
   <div class="field"><label for="veng">Robot voice engine</label><select id="veng"><option value="auto">Automatic (AI voice if a key is set)</option><option value="openai">OpenAI voice + robot effect</option><option value="gemini">Gemini voice + robot effect</option><option value="phone">Phone voice (offline, less robotic)</option></select></div>
@@ -174,6 +191,22 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <div class="sub">Screen</div>
   <div class="row"><span>Show subtitles</span><input type="checkbox" id="subs" checked aria-label="Show subtitles"></div>
   <div class="row"><span>Look at me (face tracking)</span><input type="checkbox" id="track" checked aria-label="Face tracking"></div>
+
+  <div class="sub">Follow me (new · needs the robot body)</div>
+  <div class="row"><span>Turn the robot toward my face</span><input type="checkbox" id="follow" aria-label="Follow me"></div>
+  <div class="row"><span>Turn speed</span><input type="range" id="followSpd" min="25" max="70" value="40" aria-label="Follow turn speed"></div>
+  <div class="row"><span>It turns the wrong way: swap left / right</span><input type="checkbox" id="followSwap" aria-label="Swap left and right"></div>
+  <p class="note">Uses the front camera. The first time it downloads a small face model, so it needs internet once. Test it with the robot on the floor and keep STOP close.</p>
+
+  <div class="sub">Songs on this phone (new)</div>
+  <div class="inline"><label class="btn" for="songFiles" style="display:inline-block">Add songs</label><input id="songFiles" type="file" accept="audio/*" multiple hidden></div>
+  <div id="songList" class="note">No songs yet.</div>
+  <div class="row"><span>Dance with arms and wheels (small, slow moves)</span><input type="checkbox" id="danceMotors" aria-label="Dance with motors"></div>
+  <p class="note">Say "play &lt;song name&gt;", "dance to &lt;song name&gt;" or "stop music". Arabic works too: "شغل …"، "ارقص على …".</p>
+
+  <div class="sub">Alarms &amp; reminders (new)</div>
+  <div id="alarmList" class="note">No alarms.</div>
+  <p class="note">Say "remind me in 10 minutes", "wake me up at 7:30", "فكرني بعد 5 دقايق". They ring only while the BKR app is open.</p>
   <div class="row"><span>Sleep after</span><select id="sleep" aria-label="Sleep after"><option value="30">30 s</option><option value="60" selected>60 s</option><option value="120">2 min</option></select></div>
   <div style="display:flex;gap:10px;margin-top:14px;align-items:center"><button class="btn fill" id="saveBtn">Save</button><span class="note" id="saved"></span></div>
   <p class="note">API keys are saved only in this phone's browser. Never put them in the website or on GitHub.</p>
@@ -199,8 +232,9 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   // =====================================================================
   const DEF = { prov:'gemini', gKey:'', gModel:'gemini-2.5-flash', oKey:'', oModel:'gpt-4o-mini', veng:'auto', fx:70,
     hear:'en-US', wakeOn:false, wake:'Hey BKR, Listen to me, بكر, يا بكر', subs:true, track:true, sleep:60, speed:70, avoid:true,
-    remOn:false, room:'' };
-  const FIELDS = ['prov','gKey','gModel','oKey','oModel','veng','fx','hear','wakeOn','wake','subs','track','sleep','speed','avoid','remOn'];
+    remOn:false, room:'',
+    owner:'', persona:'playful', memOn:true, idleLife:true, chatty:false, follow:false, followSwap:false, followSpd:40, danceMotors:false };
+  const FIELDS = ['prov','gKey','gModel','oKey','oModel','veng','fx','hear','wakeOn','wake','subs','track','sleep','speed','avoid','remOn','owner','persona','memOn','idleLife','chatty','follow','followSwap','followSpd','danceMotors'];
   let S = {...DEF};
   try { S = {...DEF, ...JSON.parse(localStorage.getItem('bkr-settings2')||'{}')}; } catch(e){}
   if (!/^\d{4}$/.test(S.room)) S.room = String(1000 + Math.floor(Math.random()*9000));
@@ -211,8 +245,137 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
 
   // =====================================================================
   // FACE (expressions + animation)
+  // v3: the 9 original expressions are unchanged; 91 more were added (LOOI-style library).
   // =====================================================================
-  const EX = {
+  const MUS = MUSTARD, RUST = '#C2662D', MUTED = '#A99F8A', BLUE = '#8EC5EE';
+  const N = {w:1,h:1,r:.30,top:0,tilt:0,bot:0,gy:0,dx:0};
+  let FH = 0, CY = 0;
+  const ph = (t,p) => (t%p)/p, hsh = n => { const s = Math.sin(n*12.9898)*43758.5453; return s - Math.floor(s); };
+  const LT = (en, ar) => (S.hear === 'ar-EG' && ar) ? ar : en;     // English first, Arabic when BKR listens in Arabic
+const fly={init:0,x:0,y:0,tx:0,ty:0,nt:0,sw:0,swat:-1e9};
+const readG=t=>{const p=(t%2200)/2200;return {x:(-.75+1.5*Math.min(1,p/.85)),y:.75};};
+const magPos=(t,G)=>({x:W/2+Math.sin(t/1100)*G.base*1.5,y:G.cy+G.base*.25+Math.cos(t/1700)*G.base*.45});
+const X=[
+ // ---- requested
+ {k:'study',ar:'بيذاكر (مهندم)',en:'Studying',c:'req',req:1,e:{h:.82,top:.16,bot:.12,r:.28},g:readG,fx:['book','glasses','bowtie']},
+ {k:'research',ar:'بيبحث',en:'Researching',c:'req',req:1,e:{w:1.04,h:.8,top:.14,bot:.1},g:(t,G)=>{const m=magPos(t,G);return {x:(m.x-W/2)/(G.base*1.6),y:(m.y-G.cy)/(G.base*1.1)};},fx:['glasses','magnifier']},
+ {k:'ready',ar:'ركّز يا بطل',en:'Game face',c:'req',req:1,e:{w:1.05,h:.92,top:.3,tilt:.28,r:.26},fx:['headband','sparkle'],bob:[.15,600]},
+ {k:'bored',ar:'زهقان (فيه دبانة)',en:'Bored · fly',c:'req',req:1,e:{top:.48,bot:.14,tilt:-.06,gy:.05},fx:['fly'],
+   dyn:t=>{const d=t-fly.swat; if(d<450) return {top:.0,w:1.1,h:1.1}; if(d<2200) return {top:.5,tilt:.3,bot:.2}; return null;}},
+ // ---- feelings
+ {k:'neutral',ar:'عادي',en:'Neutral',c:'feel',old:1,e:{}},
+ {k:'happy',ar:'مبسوط',en:'Happy',c:'feel',old:1,e:{w:1.04,r:.34,bot:.5,gy:-.1}},
+ {k:'joy',ar:'فرحان جداً',en:'Joyful',c:'feel',s:'arc',bob:[.25,520]},
+ {k:'laugh',ar:'بيضحك',en:'Laughing',c:'feel',s:'arc',bob:[.5,180],fx:['haha']},
+ {k:'love',ar:'بيحب',en:'Love',c:'feel',old:1,s:'heart',fx:['hearts']},
+ {k:'shy',ar:'مكسوف',en:'Shy',c:'feel',e:{w:.94,h:.86,top:.16,bot:.38,gy:.4},g:()=>({x:.65,y:.55}),fx:['blush'],tilt:.08},
+ {k:'content',ar:'رايق',en:'Content',c:'feel',e:{top:.36,bot:.34,r:.34},bob:[.06,1400]},
+ {k:'proud',ar:'فخور',en:'Proud',c:'feel',s:'arc',e:{gy:-.6},fx:['sparkle'],tilt:-.06},
+ {k:'excited',ar:'متحمس',en:'Excited',c:'feel',s:'star',bob:[.3,260],fx:['sparkle']},
+ {k:'sad',ar:'زعلان',en:'Sad',c:'feel',old:1,e:{h:.92,top:.4,tilt:-.38,gy:.45}},
+ {k:'cry',ar:'بيعيّط',en:'Crying',c:'feel',e:{h:.9,top:.42,tilt:-.42,gy:.4,bot:.1},fx:['tears'],shake:[.015,90]},
+ {k:'angry',ar:'غضبان',en:'Angry',c:'feel',old:1,e:{w:1.02,h:.95,r:.24,top:.44,tilt:.46,bot:.06,gy:.1},fx:['vein'],shake:[.02,60]},
+ {k:'jealous',ar:'غيران',en:'Jealous',c:'feel',e:{top:.5,bot:.22,tilt:.18},g:t=>({x:-.8+.1*Math.sin(t/300),y:.1}),fx:['steam']},
+ // ---- mind
+ {k:'thinking',ar:'بيفكر',en:'Thinking',c:'mind',old:1,e:{w:.96,h:.96,top:.2,tilt:-.12,bot:.08,gy:-.6},g:()=>({x:.55,y:-.8}),fx:['dots']},
+ {k:'curious',ar:'فضولي',en:'Curious',c:'mind',L:{w:1.12,h:1.16},R:{w:.9,h:.84,top:.18},tilt:.13,g:t=>({x:.35*Math.sin(t/700),y:-.1})},
+ {k:'confused',ar:'مش فاهم',en:'Confused',c:'mind',L:{top:.32,tilt:.3},R:{w:1.1,h:1.1},tilt:-.1,fx:['qmark']},
+ {k:'surprised',ar:'مستغرب',en:'Surprised',c:'mind',old:1,e:{w:1.14,h:1.2,r:.5,gy:-.15}},
+ {k:'shocked',ar:'مصدوم',en:'Shocked',c:'mind',s:'dot',e:{w:.8},fx:['exclaim'],shake:[.03,45]},
+ {k:'focused',ar:'مركّز',en:'Focused',c:'mind',e:{w:1.05,h:.72,top:.16,bot:.16,r:.24},g:()=>({x:0,y:0})},
+ {k:'idea',ar:'جاتله فكرة',en:'Idea!',c:'mind',e:{w:1.1,h:1.1,gy:-.4},g:()=>({x:0,y:-.9}),fx:['bulb'],bob:[.12,500]},
+ {k:'suspicious',ar:'شاكك',en:'Suspicious',c:'mind',e:{top:.46,bot:.3,tilt:.08},g:t=>({x:Math.sin(t/1200)>0?.8:-.8,y:0})},
+ {k:'listening',ar:'بيسمع',en:'Listening',c:'mind',old:1,e:{w:1.06,h:1.08,r:.36},fx:['ring']},
+ // ---- body
+ {k:'sleepy',ar:'نعسان',en:'Sleepy',c:'body',old:1,e:{w:1.04,top:.66,tilt:-.05,bot:.1,gy:.35},fx:['zzz']},
+ {k:'asleep',ar:'نايم',en:'Asleep',c:'body',s:'line',e:{gy:.5},fx:['zzz'],bob:[.08,1800]},
+ {k:'yawn',ar:'بيتثاءب',en:'Yawning',c:'body',fx:['yawn'],dyn:t=>{const p=(Math.sin(t/700)+1)/2;return {top:.2+.45*p,bot:.1+.3*p,gy:-.3*p};}},
+ {k:'tired',ar:'تعبان',en:'Tired',c:'body',e:{top:.52,tilt:-.16,bot:.06,gy:.35},fx:['sweat']},
+ {k:'dizzy',ar:'دايخ',en:'Dizzy',c:'body',s:'spiral',fx:['orbit'],wob:[.12,700]},
+ {k:'hot',ar:'حرّان',en:'Hot',c:'body',e:{top:.34,bot:.1,tilt:-.1},fx:['sweat','fan'],bob:[.05,400]},
+ // ---- playful
+ {k:'wink',ar:'بيغمز',en:'Wink',c:'play',L:{bot:.45,r:.34},R:{s:'arc'},fx:['sparkle']},
+ {k:'mischief',ar:'بيطلع لسانه',en:'Tongue out',c:'play',s:'x',fx:['tongue'],bob:[.08,300]},
+ {k:'silly',ar:'بيستهبل',en:'Silly',c:'play',L:{w:.72,h:.72,r:.5,dx:.35},R:{w:.72,h:.72,r:.5,dx:-.35},wob:[.06,500]},
+ {k:'smug',ar:'واثق من نفسه',en:'Smug',c:'play',e:{top:.42,bot:.26,tilt:-.12},g:()=>({x:-.6,y:-.1}),tilt:.07,fx:['sparkle']},
+ {k:'cool',ar:'روش',en:'Cool',c:'play',e:{h:.9},fx:['shades'],bob:[.05,700]},
+ {k:'eyeroll',ar:'بيقلب عينه',en:'Eye roll',c:'play',e:{top:.2},g:t=>{const a=(t/650)%(Math.PI*2);return {x:Math.cos(a)*.8,y:-Math.abs(Math.sin(a))*.9};}},
+ // ---- fun
+ {k:'dance',ar:'بيرقص',en:'Dancing',c:'fun',s:'arc',bob:[.4,250,1],wob:[.1,500],fx:['notes']},
+ {k:'sing',ar:'بيغني',en:'Singing',c:'fun',e:{top:.3,bot:.25,r:.34,gy:-.2},fx:['notes','mouth'],wob:[.05,800]},
+ {k:'music',ar:'بيسمع مزيكا',en:'Headphones',c:'fun',s:'arc',fx:['phones','notes'],bob:[.12,430,1]},
+ {k:'win',ar:'كسب!',en:'Win',c:'fun',s:'star',fx:['confetti'],bob:[.35,300,1]},
+ {k:'lose',ar:'خسر',en:'Lose',c:'fun',e:{h:.9,top:.45,tilt:-.4,gy:.5},fx:['cloud']},
+ {k:'alarm',ar:'منبّه!',en:'Alarm',c:'fun',e:{w:1.14,h:1.2,r:.5},fx:['bell'],shake:[.035,40]},
+ // ===== batch 2 (45–100) =====
+ // needs
+ {k:'hungry',ar:'جعان',en:'Hungry',c:'needs',e:{top:.18,bot:.12,gy:.2},g:t=>({x:Math.sin(t/900)*.6,y:.85}),fx:['food','growl']},
+ {k:'thirsty',ar:'عطشان',en:'Thirsty',c:'needs',e:{top:.32,tilt:-.1,bot:.08},g:()=>({x:.95,y:.55}),fx:['cup','tongue']},
+ {k:'eating',ar:'بياكل',en:'Eating',c:'needs',s:'arc',bob:[.08,120],fx:['chew']},
+ {k:'full',ar:'شبعان',en:'Full',c:'needs',e:{top:.52,bot:.36,r:.36,gy:.1},bob:[.05,1500],fx:['puff']},
+ {k:'lowbat',ar:'البطارية هتفضى',en:'Low battery',c:'needs',e:{h:.9,top:.58,tilt:-.22,bot:.05,gy:.45},fx:['battery:low'],motion:(t,b)=>({oy:b*.06*Math.sin(t/1600),rot:.04*Math.sin(t/2100)})},
+ {k:'charging',ar:'بيشحن',en:'Charging',c:'needs',e:{top:.34,bot:.28,r:.34},fx:['battery:charge'],bob:[.04,900]},
+ {k:'fullbat',ar:'البطارية فل',en:'Fully charged',c:'needs',s:'arc',fx:['battery:full','sparkle'],bob:[.3,260,1]},
+ {k:'cold',ar:'بردان',en:'Cold',c:'needs',e:{w:.92,h:.9,top:.22,bot:.22},fx:['snow','frost','chatter'],shake:[.012,25]},
+ {k:'sick',ar:'عيان',en:'Sick',c:'needs',e:{top:.48,tilt:-.18,bot:.1,gy:.3},fx:['thermo','sickTint','sweat']},
+ {k:'sneeze',ar:'بيعطس',en:'Sneezing',c:'needs',dyn:t=>{const p=ph(t,3000);if(p<.6)return {top:.6*p/.6,bot:.2*p/.6,gy:-.5*p/.6};if(p<.78)return {top:.92,bot:.5,gy:.4};return null;},fx:['achoo'],
+   motion:(t,b)=>{const p=ph(t,3000);if(p<.6)return {oy:-b*.12*p/.6,rot:-.06*p/.6};if(p<.78){const k=Math.sin((p-.6)/.18*Math.PI);return {oy:b*.25*k,ox:Math.sin(t/25)*b*.04*k};}return {};}},
+ {k:'headache',ar:'مصدّع',en:'Headache',c:'needs',e:{top:.42,tilt:-.26,bot:.12,gy:.15},fx:['bandage','pain'],wob:[.03,900]},
+ {k:'wakeup',ar:'بيصحى ويتمطّع',en:'Waking up',c:'needs',dyn:t=>{const p=ph(t,5000);if(p<.25)return {top:.92,bot:.3};if(p<.35)return {top:.55,bot:.2};if(p<.42)return {top:.92,bot:.3};if(p<.6)return {top:.4,bot:.15};return {w:1.06,h:1.08};},fx:['sun'],
+   motion:(t,b)=>{const p=ph(t,5000);if(p>.6&&p<.85){const k=Math.sin((p-.6)/.25*Math.PI);return {oy:-b*.2*k,rot:.08*k};}return {};}},
+ // tech
+ {k:'broken',ar:'مكسور',en:'Broken',c:'tech',L:{top:.25,tilt:.35,h:.9},R:{w:.82,h:.78,r:.2,dx:-.04},fx:['crack','spark'],wob:[.04,1200]},
+ {k:'glitch',ar:'بيهنّج',en:'Glitching',c:'tech',e:{},fx:['glitch'],motion:(t,b)=>{const s=Math.floor(t/90);return hsh(s)>.6?{ox:(hsh(s+1)-.5)*b*.5,oy:(hsh(s+2)-.5)*b*.2}:{};},dyn:t=>{const r=hsh(Math.floor(t/120)+7);return r>.75?{h:.3,w:1.3}:r>.6?{top:.5}:null;}},
+ {k:'restart',ar:'بيعمل ريستارت',en:'Restarting',c:'tech',s:'none',fx:['spinner']},
+ {k:'nonet',ar:'مفيش نت',en:'No internet',c:'tech',e:{h:.92,top:.38,tilt:-.3,gy:.35},g:()=>({x:.7,y:-.5}),fx:['wifi:off']},
+ {k:'connecting',ar:'بيتصل',en:'Connecting',c:'tech',e:{w:1.04,h:1.04},g:()=>({x:.75,y:-.6}),fx:['wifi:anim','dots']},
+ {k:'loading',ar:'بيحمّل',en:'Loading',c:'tech',e:{top:.15,bot:.1},g:t=>({x:-.8+1.6*ph(t,4000),y:.8}),fx:['progress']},
+ {k:'scanning',ar:'بيعمل سكان',en:'Scanning',c:'tech',e:{w:1.04,h:.82,top:.12,bot:.12},g:t=>({x:0,y:-.9+1.8*(Math.sin(t/700)+1)/2}),fx:['scan']},
+ {k:'error',ar:'خطأ (Error)',en:'Error',c:'tech',s:'xx',fx:['err'],shake:[.02,50]},
+ // emoji
+ {k:'puppy',ar:'بيترجّى',en:'Pleading',c:'emoji',e:{w:1.12,h:1.16,r:.5,gy:.25,top:.05,tilt:-.25},fx:['gloss','wobbly'],tilt:.07},
+ {k:'pout',ar:'مقموص',en:'Sulking',c:'emoji',e:{top:.42,tilt:.18,bot:.28},g:()=>({x:-.95,y:-.2}),tilt:-.1,fx:['pout','blush']},
+ {k:'terrified',ar:'مرعوب',en:'Terrified',c:'emoji',e:{w:1.18,h:1.3,r:.5},fx:['scream','sweat'],shake:[.03,30]},
+ {k:'scared',ar:'خايف',en:'Scared',c:'emoji',e:{w:.85,h:.88,r:.5,bot:.12,tilt:-.3,top:.06},g:t=>({x:Math.sin(t/260)>0?.8:-.8,y:-.1}),fx:['sweat','wobbly'],shake:[.008,30]},
+ {k:'meh',ar:'ملوش مزاج',en:'Meh',c:'emoji',s:'flat',e:{gy:.1},g:()=>({x:0,y:0})},
+ {k:'awkward',ar:'محرج',en:'Awkward',c:'emoji',e:{top:.28,bot:.3,tilt:-.08},g:()=>({x:-.7,y:.1}),fx:['grimace','sweat']},
+ {k:'giggle',ar:'بيضحك في سره',en:'Giggling',c:'emoji',s:'arc',fx:['handMouth','blush'],bob:[.08,110]},
+ {k:'mindblown',ar:'دماغه انفجرت',en:'Mind blown',c:'emoji',e:{w:1.18,h:1.2,r:.5},fx:['boom','wow'],motion:(t,b)=>{const p=ph(t,2000);return p<.2?{ox:Math.sin(t/20)*b*.06*(1-p/.2),oy:b*.1*(1-p/.2)}:{};}},
+ {k:'amazed',ar:'مبهور',en:'Amazed',c:'emoji',e:{w:1.15,h:1.2,r:.45,gy:-.2},fx:['gloss','sparkle','wow'],bob:[.05,600]},
+ {k:'relief',ar:'تنهيدة ارتياح',en:'Relieved',c:'emoji',s:'line',e:{gy:.1},fx:['puff'],motion:(t,b)=>({oy:b*.08*Math.sin(t/1100)})},
+ {k:'thanks',ar:'شكراً',en:'Thank you',c:'emoji',s:'arc',fx:['say:Thanks!|شكراً','hearts'],motion:(t,b)=>({oy:b*.25*(Math.sin(t/700)+1)/2})},
+ {k:'hug',ar:'حضن',en:'Hug',c:'emoji',s:'arc',fx:['arms','blush'],bob:[.06,700]},
+ {k:'waiting',ar:'مستني ومتضايق',en:'Impatient',c:'emoji',e:{top:.4,tilt:.12,bot:.12},g:()=>({x:.8,y:-.6}),fx:['hourglass'],motion:(t,b)=>({oy:-Math.abs(Math.sin(t/200))*b*.04})},
+ {k:'disgust',ar:'مقرف',en:'Disgusted',c:'emoji',L:{top:.5,tilt:.2,bot:.32},R:{top:.3,bot:.42},g:()=>({x:-.7,y:.1}),tilt:-.08,fx:['yuck']},
+ {k:'heartbreak',ar:'قلبه مكسور',en:'Heartbroken',c:'emoji',e:{h:.9,top:.42,tilt:-.4,gy:.45},fx:['brokenHeart','tears']},
+ {k:'sorry',ar:'آسف',en:'Sorry',c:'emoji',e:{top:.36,tilt:-.36,bot:.06,gy:.55},g:()=>({x:-.2,y:.8}),fx:['say:Sorry|آسف','sweat']},
+ // play
+ {k:'flirt',ar:'بيعاكس',en:'Teasing',c:'play',L:{bot:.4,r:.34},R:{s:'arc'},fx:['brows:wiggle','sparkle'],tilt:.06},
+ {k:'kiss',ar:'بيبعت بوسة',en:'Blowing a kiss',c:'play',L:{s:'arc'},R:{bot:.4,r:.34},fx:['kiss','blush'],tilt:-.08},
+ {k:'capback',ar:'روش بكاب',en:'Cap backwards',c:'play',e:{top:.28,bot:.24},g:()=>({x:.5,y:0}),fx:['cap'],bob:[.08,430,1]},
+ {k:'angel',ar:'ملاك',en:'Angel',c:'play',s:'arc',fx:['halo','blush'],bob:[.05,900]},
+ {k:'devil',ar:'شقي بقرنين',en:'Little devil',c:'play',e:{top:.32,tilt:.32,bot:.22},fx:['horns','grin']},
+ {k:'money',ar:'فلوس',en:'Money eyes',c:'play',s:'dollar',fx:['coins'],bob:[.2,300,1]},
+ {k:'shush',ar:'بيقول هسس',en:'Shush',c:'play',e:{top:.25,bot:.15},g:()=>({x:.4,y:0}),fx:['finger']},
+ {k:'zipped',ar:'ساكت بسوستة',en:'Zipped',c:'play',e:{top:.12,w:1.04},g:()=>({x:0,y:-.3}),fx:['zip']},
+ {k:'peek',ar:'بيتلصص',en:'Peeking',c:'play',e:{w:.95},g:t=>({x:Math.sin(t/1300)*.8,y:-.3}),fx:['ledge'],motion:(t,b)=>({oy:b*(.6+.25*Math.sin(t/900))})},
+ {k:'hide',ar:'مستخبي',en:'Hiding',c:'play',e:{},fx:['hands','blush'],shake:[.005,40]},
+ // social
+ {k:'hello',ar:'هاي',en:'Hello',c:'social',s:'arc',fx:['wave:Hi!|هاي'],bob:[.1,400]},
+ {k:'bye',ar:'باي',en:'Goodbye',c:'social',e:{top:.25,bot:.32,r:.34,tilt:-.15},fx:['wave:Bye!|باي']},
+ {k:'salute',ar:'تحية',en:'Salute',c:'social',e:{w:1.04,top:.2,tilt:.12,bot:.08},g:()=>({x:0,y:0}),fx:['salute']},
+ {k:'yes',ar:'أيوه (موافق)',en:'Yes · nod',c:'social',e:{bot:.45,r:.34},g:()=>({x:0,y:0}),motion:(t,b)=>({oy:b*.2*Math.sin(t/160)})},
+ {k:'no',ar:'لأ (رافض)',en:'No · shake',c:'social',e:{top:.2},g:()=>({x:0,y:0}),motion:(t,b)=>({ox:b*.3*Math.sin(t/130)})},
+ // events
+ {k:'party',ar:'بيحتفل',en:'Party',c:'events',s:'arc',fx:['partyHat','confetti'],bob:[.3,280,1]},
+ {k:'birthday',ar:'عيد ميلاد',en:'Birthday',c:'events',e:{bot:.45,r:.34,gy:.2},g:()=>({x:0,y:.7}),fx:['cake','sparkle']},
+ {k:'gaming',ar:'بيلعب جيم',en:'Gaming',c:'events',e:{w:1.05,h:.85,top:.14,bot:.14},g:t=>{const s=Math.floor(t/350);return {x:(hsh(s)-.5)*1.6,y:(hsh(s+3)-.5)*.6};},fx:['gamepad'],shake:[.004,30]},
+ {k:'hero',ar:'بطل خارق',en:'Superhero',c:'events',e:{top:.22,tilt:.22},fx:['mask','sparkle'],motion:(t,b)=>({oy:-b*.05*Math.sin(t/500)})},
+ {k:'ramadan',ar:'فانوس رمضان',en:'Ramadan lantern',c:'events',e:{top:.22,bot:.3,r:.34},g:()=>({x:.6,y:-.6}),fx:['fanous']},
+];
+
+  // the 9 original expressions keep their exact original look (the app draws their extras itself)
+  const ORIG = {
     neutral:   {w:1,   h:1,    r:.30, top:0,   tilt:0,    bot:0,   gy:0},
     happy:     {w:1.04,h:1,    r:.34, top:0,   tilt:0,    bot:.50, gy:-.1},
     sad:       {w:1,   h:.92,  r:.30, top:.40, tilt:-.38, bot:0,   gy:.45},
@@ -223,68 +386,288 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
     listening: {w:1.06,h:1.08, r:.36, top:0,   tilt:0,    bot:0,   gy:0},
     love:      {w:1,   h:1,    r:.30, top:0,   tilt:0,    bot:0,   gy:0},
   };
-  const MOODS = Object.keys(EX);
-  const cur = {...EX.neutral}; let mood = 'neutral', moodUntil = 0, hearts = 0;
+  X.forEach(x => { if (ORIG[x.k]){ x.e = ORIG[x.k]; delete x.s; delete x.fx; delete x.g; delete x.L; delete x.R; delete x.bob; delete x.shake; delete x.wob; delete x.tilt; } });
+  const EX = Object.fromEntries(X.map(x => [x.k, x]));
+  const MOODS = X.map(x => x.k);
+  const CAT_NAMES = {req:'Study & focus', feel:'Feelings', emoji:'Emoji', mind:'Thinking', body:'Body', needs:'Needs', play:'Playful', social:'Social', fun:'Fun & music', events:'Events', tech:'Tech'};
+
+  const curL = {...N}, curR = {...N}; let mood = 'neutral', moodUntil = 0, hearts = 0;
   let gaze = {x:0,y:0}, gazeT = {x:0,y:0}, nextWander = 0, blink = 0, nextBlink = 1500;
   let mode = 'idle'; // idle | listening | thinking | speaking
   let lastTouch = performance.now(), asleep = false, bounce = 0;
   let mouthLevel = 0;             // 0..1 from the real voice audio (robot voice engine)
+  let shapes = ['rect','rect'], oldShapes = ['rect','rect'], chg = -1e9, lastX = null, propK = 0;
+  const shapeOf = (x, side) => (x[side] && x[side].s) || x.s || 'rect';
 
-  function setMood(m, ms=0){ if (!EX[m]) m = 'neutral'; mood = m; moodUntil = ms ? performance.now()+ms : 0; $('moodChip').textContent = 'mood · ' + m; hearts = (m==='love')?1:hearts; renderExprPills(); }
+  function setMood(m, ms=0){ if (!EX[m]) m = 'neutral'; mood = m; moodUntil = ms ? performance.now()+ms : 0; $('moodChip').textContent = 'mood · ' + (EX[m].en || m).toLowerCase(); hearts = (m==='love')?1:hearts; renderExprPills(); }
 
-  function lidTop(ex, ey, ew, eh, top, tilt, dir){
-    if (top <= 0.001) return;
-    const y = ey + top*eh, k = Math.tan(tilt)*dir;
-    ctx.beginPath(); ctx.moveTo(ex-ew, ey-eh); ctx.lineTo(ex+ew*2, ey-eh);
-    ctx.lineTo(ex+ew*2, y + k*(ew*1.5)); ctx.lineTo(ex-ew, y - k*(ew*1.5)); ctx.closePath(); ctx.fill();
+function rr(x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function heart(x,y,s){ctx.beginPath();ctx.moveTo(x,y+s*.35);ctx.bezierCurveTo(x-s*.9,y-s*.25,x-s*.45,y-s*.9,x,y-s*.4);ctx.bezierCurveTo(x+s*.45,y-s*.9,x+s*.9,y-s*.25,x,y+s*.35);ctx.fill();}
+function star(x,y,R,n,rot,inner){ctx.beginPath();for(let i=0;i<n*2;i++){const r=i%2?R*inner:R,a=rot+i*Math.PI/n-Math.PI/2;ctx.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}ctx.closePath();ctx.fill();}
+function lidTop(ex,ey,ew,eh,top,tilt,dir){if(top<=.001)return;const y=ey+top*eh,k=Math.tan(tilt)*dir;ctx.beginPath();ctx.moveTo(ex-ew,ey-eh);ctx.lineTo(ex+ew*2,ey-eh);ctx.lineTo(ex+ew*2,y+k*(ew*1.5));ctx.lineTo(ex-ew,y-k*(ew*1.5));ctx.closePath();ctx.fill();}
+function drop(x,y,s,col){ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(x,y-s);ctx.quadraticCurveTo(x+s*.75,y+s*.1,x,y+s*.6);ctx.quadraticCurveTo(x-s*.75,y+s*.1,x,y-s);ctx.fill();}
+function sparkle(x,y,s,a){ctx.save();ctx.globalAlpha=a;ctx.fillStyle=CREAM;star(x,y,s,4,0,.22);ctx.restore();}
+function txt(s,x,y,size,col,font){ctx.fillStyle=col;ctx.font=size+'px '+(font||'"Saira Stencil One",Impact,sans-serif');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(s,x,y);}
+
+function eye(cx,cy,p,dir,shape,bl,base,t){
+  const ew=base*p.w, ehR=base*1.25*p.h;
+  ctx.fillStyle=MUS;ctx.strokeStyle=MUS;ctx.lineCap='round';ctx.lineJoin='round';
+  switch(shape){
+    case 'arc': ctx.lineWidth=ew*.2;ctx.beginPath();ctx.moveTo(cx-ew*.42,cy+ehR*.12);ctx.quadraticCurveTo(cx,cy-ehR*.45,cx+ew*.42,cy+ehR*.12);ctx.stroke();return;
+    case 'line': ctx.lineWidth=ew*.16;ctx.beginPath();ctx.moveTo(cx-ew*.42,cy);ctx.quadraticCurveTo(cx,cy+ehR*.14,cx+ew*.42,cy);ctx.stroke();return;
+    case 'x': {ctx.lineWidth=ew*.17;const s=dir;ctx.beginPath();ctx.moveTo(cx-s*ew*.34,cy-ehR*.3);ctx.lineTo(cx+s*ew*.3,cy);ctx.lineTo(cx-s*ew*.34,cy+ehR*.3);ctx.stroke();return;}
+    case 'spiral': {ctx.lineWidth=ew*.08;ctx.beginPath();const rot=t/220*dir;for(let a=0;a<Math.PI*5;a+=.15){const r=a/(Math.PI*5)*ew*.48;ctx.lineTo(cx+Math.cos(a+rot)*r,cy+Math.sin(a+rot)*r);}ctx.stroke();return;}
+    case 'star': star(cx,cy,ew*.55*(1+.08*Math.sin(t/120)),5,t/900*dir,.45);return;
+    case 'heart': heart(cx,cy,ew*.75*(1+Math.sin(t/180)*.05));return;
+    case 'dot': ctx.beginPath();ctx.arc(cx,cy,ew*.26,0,Math.PI*2);ctx.fill();return;
+    case 'none': return;
+    case 'flat': ctx.lineWidth=ew*.16;ctx.beginPath();ctx.moveTo(cx-ew*.42,cy);ctx.lineTo(cx+ew*.42,cy);ctx.stroke();return;
+    case 'xx': ctx.strokeStyle='#E0533A';ctx.lineWidth=ew*.16;ctx.beginPath();ctx.moveTo(cx-ew*.32,cy-ew*.32);ctx.lineTo(cx+ew*.32,cy+ew*.32);ctx.moveTo(cx+ew*.32,cy-ew*.32);ctx.lineTo(cx-ew*.32,cy+ew*.32);ctx.stroke();return;
+    case 'dollar': txt('$',cx,cy+ehR*.04,ehR*.95,MUS);return;
   }
-  function heart(x, y, s){
-    ctx.beginPath(); ctx.moveTo(x, y + s*.35);
-    ctx.bezierCurveTo(x - s*.9, y - s*.25, x - s*.45, y - s*.9, x, y - s*.4);
-    ctx.bezierCurveTo(x + s*.45, y - s*.9, x + s*.9, y - s*.25, x, y + s*.35); ctx.fill();
-  }
-  function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+  const eh=ehR*(1-.92*bl), ex=cx-ew/2, ey=cy-eh/2;
+  ctx.save();rr(ex,ey,ew,eh,ew*p.r);ctx.clip();
+  ctx.fillStyle=MUS;ctx.fillRect(ex,ey,ew,eh);
+  ctx.fillStyle='rgba(244,236,218,0.85)';rr(ex+ew*.18,ey+eh*.14,ew*.2,Math.max(2,eh*.16),ew*.08);ctx.fill();
+  ctx.fillStyle=INK;lidTop(ex,ey,ew,eh,p.top,p.tilt,dir);
+  if(p.bot>.01){const ry=eh*.62;ctx.beginPath();ctx.ellipse(cx,ey+eh+ry*(1-2*p.bot),ew*.85,ry,0,0,Math.PI*2);ctx.fill();}
+  ctx.restore();
+}
+
+// ---------------------------------------------------------------- effects (props around the face)
+function flyUpd(t,G){
+  if(!fly.init){fly.x=W*.78;fly.y=FH*.2;fly.tx=fly.x;fly.ty=fly.y;fly.sw=t+4000;fly.init=1;}
+  if(t>fly.sw){fly.swat=t;fly.sw=t+5200+Math.random()*2500;fly.tx=fly.x<W/2?W*.88:W*.12;fly.ty=FH*.2;fly.nt=t+1100;}
+  else if(t>fly.nt){fly.tx=W*(.12+Math.random()*.76);fly.ty=FH*(.18+Math.random()*.7);fly.nt=t+650+Math.random()*1100;}
+  const sp=(t-fly.swat<800)?.11:.03;
+  fly.x+=(fly.tx-fly.x)*sp+Math.sin(t/55)*1.6;fly.y+=(fly.ty-fly.y)*sp+Math.cos(t/43)*1.6;
+}
+const FX={
+  glasses(G){ctx.strokeStyle=CREAM;ctx.lineWidth=Math.max(2,G.base*.045);
+    for(const c of G.eyes){rr(c.x-c.ew*.68,c.y-c.eh*.62,c.ew*1.36,c.eh*1.24,c.ew*.32);ctx.stroke();}
+    const a=G.eyes[0],b=G.eyes[1];ctx.beginPath();ctx.moveTo(a.x+a.ew*.68,a.y-a.eh*.15);ctx.quadraticCurveTo((a.x+b.x)/2,a.y-a.eh*.35,b.x-b.ew*.68,b.y-b.eh*.15);ctx.stroke();},
+  bowtie(G){const x=W/2+G.gx*.3,y=G.cy+G.base*.98,s=G.base*.2;ctx.fillStyle=RUST;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-s*1.3,y-s*.7);ctx.lineTo(x-s*1.3,y+s*.7);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+s*1.3,y-s*.7);ctx.lineTo(x+s*1.3,y+s*.7);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#E07B3E';rr(x-s*.32,y-s*.34,s*.64,s*.68,s*.15);ctx.fill();},
+  book(G){const t=G.t,x=W/2,y=G.cy+G.base*1.42,w=G.base*1.5,h=G.base*.42;
+    ctx.fillStyle='#2A251C';ctx.beginPath();ctx.moveTo(x-w*.53,y+h*.55);ctx.lineTo(x+w*.53,y+h*.55);ctx.lineTo(x+w*.5,y-h*.45);ctx.lineTo(x-w*.5,y-h*.45);ctx.fill();
+    for(const s of [-1,1]){ctx.fillStyle=CREAM;ctx.beginPath();ctx.moveTo(x,y-h*.35);ctx.quadraticCurveTo(x+s*w*.25,y-h*.6,x+s*w*.48,y-h*.4);ctx.lineTo(x+s*w*.48,y+h*.45);ctx.quadraticCurveTo(x+s*w*.25,y+h*.25,x,y+h*.5);ctx.closePath();ctx.fill();
+      ctx.strokeStyle='rgba(14,12,9,.35)';ctx.lineWidth=Math.max(1,G.base*.015);
+      for(let i=0;i<4;i++){const yy=y-h*.15+i*h*.17;ctx.beginPath();ctx.moveTo(x+s*w*.07,yy);ctx.lineTo(x+s*w*(.4-(i===3?.12:0)),yy-h*.04);ctx.stroke();}}
+    const p=(t%8800)/8800; if(p>.9){const k=(p-.9)/.1, ang=Math.PI*k;ctx.fillStyle='#E4DAC4';ctx.beginPath();ctx.moveTo(x,y-h*.35);ctx.lineTo(x+Math.cos(ang)*w*.48,y-h*.4-Math.sin(ang)*h*.5);ctx.lineTo(x+Math.cos(ang)*w*.48,y+h*.45-Math.sin(ang)*h*.5);ctx.lineTo(x,y+h*.5);ctx.closePath();ctx.fill();}
+    ctx.strokeStyle=RUST;ctx.lineWidth=G.base*.04;ctx.beginPath();ctx.moveTo(x,y-h*.35);ctx.lineTo(x,y+h*.5);ctx.stroke();},
+  magnifier(G){const m=magPos(G.t,G),r=G.base*.32;ctx.save();ctx.fillStyle='rgba(244,236,218,.08)';ctx.beginPath();ctx.arc(m.x,m.y,r,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle=CREAM;ctx.lineWidth=G.base*.06;ctx.stroke();ctx.strokeStyle=RUST;ctx.lineWidth=G.base*.1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(m.x+r*.75,m.y+r*.75);ctx.lineTo(m.x+r*1.6,m.y+r*1.6);ctx.stroke();
+    ctx.strokeStyle='rgba(244,236,218,.6)';ctx.lineWidth=G.base*.025;ctx.beginPath();ctx.arc(m.x,m.y,r*.65,Math.PI*1.1,Math.PI*1.45);ctx.stroke();ctx.restore();},
+  headband(G){const y=G.cy-G.base*.95,t=G.t;ctx.fillStyle=RUST;rr(W/2-G.base*1.55,y-G.base*.09,G.base*3.1,G.base*.18,G.base*.06);ctx.fill();
+    const kx=W/2+G.base*1.5;for(let i=0;i<2;i++){ctx.beginPath();ctx.moveTo(kx,y);const w=Math.sin(t/160+i)*G.base*.08;ctx.quadraticCurveTo(kx+G.base*.25,y+G.base*(.05+i*.12)+w,kx+G.base*.5,y+G.base*(.12+i*.2)+w*2);ctx.lineWidth=G.base*.1;ctx.strokeStyle=RUST;ctx.lineCap='round';ctx.stroke();}},
+  fly(G){const t=G.t,x=fly.x,y=fly.y,s=G.base*.11,f=Math.sin(t/18);
+    ctx.fillStyle='rgba(244,236,218,.55)';ctx.beginPath();ctx.ellipse(x-s*.5,y-s*.9,s*.55,s*(.9+.5*f),-.5,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(x+s*.5,y-s*.9,s*.55,s*(.9-.5*f),.5,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#CFC6B0';ctx.beginPath();ctx.ellipse(x,y,s*.75,s*.6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(x+s*.45,y-s*.1,s*.2,0,Math.PI*2);ctx.fill();
+    const d=t-fly.swat;if(d<600){ctx.strokeStyle='rgba(244,236,218,'+(1-d/600)+')';ctx.lineWidth=2;for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(x-s*2.5,y+i*s);ctx.lineTo(x-s*4.5,y+i*s);ctx.stroke();}}},
+  tears(G){for(const c of G.eyes)for(let i=0;i<3;i++){const p=((G.t/850)+i/3)%1;ctx.globalAlpha=1-p;drop(c.x+c.ew*.25*(c.dir===1?-1:1),c.y+c.eh*.45+p*G.base*.9,G.base*.09,BLUE);}ctx.globalAlpha=1;},
+  blush(G){ctx.fillStyle='rgba(194,102,45,.55)';for(const c of G.eyes){ctx.beginPath();ctx.ellipse(c.x,c.y+c.eh*.62,c.ew*.38,c.ew*.13,0,0,Math.PI*2);ctx.fill();}},
+  sweat(G){const c=G.eyes[1],p=(G.t/1400)%1;drop(c.x+c.ew*.75,c.y-c.eh*.45+p*G.base*.35,G.base*.1,BLUE);},
+  vein(G){const x=G.eyes[1].x+G.base*.75,y=G.cy-G.base*.95,s=G.base*.13*(1+.12*Math.sin(G.t/90));ctx.strokeStyle=RUST;ctx.lineWidth=G.base*.05;ctx.lineCap='round';
+    for(const [a,b] of [[1,1],[-1,1],[1,-1],[-1,-1]]){ctx.beginPath();ctx.arc(x+a*s,y+b*s,s*.8,0,Math.PI*2*0,false);ctx.moveTo(x+a*s*.3,y+b*s*1.4);ctx.quadraticCurveTo(x+a*s*.4,y+b*s*.4,x+a*s*1.4,y+b*s*.3);ctx.stroke();}},
+  steam(G){for(let i=0;i<3;i++){const p=((G.t/900)+i/3)%1;ctx.fillStyle='rgba(169,159,138,'+(.6*(1-p))+')';ctx.beginPath();ctx.arc(G.eyes[1].x+G.base*.7+i*G.base*.12,G.cy-G.base*.8-p*G.base*.7,G.base*(.06+p*.08),0,Math.PI*2);ctx.fill();}},
+  dots(G){for(let i=0;i<3;i++){const a=(Math.sin(G.t/220-i*.8)+1)/2;ctx.fillStyle='rgba(244,236,218,'+(.3+.7*a)+')';ctx.beginPath();ctx.arc(W/2+(i-1)*G.base*.22,G.cy+G.base*1.05,G.base*.06,0,Math.PI*2);ctx.fill();}},
+  qmark(G){txt('?',G.eyes[1].x+G.base*.8,G.cy-G.base*.9+Math.sin(G.t/300)*G.base*.05,G.base*.55,CREAM);},
+  exclaim(G){txt('!',G.eyes[1].x+G.base*.8,G.cy-G.base*.9,G.base*.6,RUST);},
+  bulb(G){const x=W/2,y=G.cy-G.base*1.15,r=G.base*.2,a=.6+.4*Math.sin(G.t/200);ctx.fillStyle='rgba(233,169,27,'+(.18*a)+')';ctx.beginPath();ctx.arc(x,y,r*2.2,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=CREAM;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle=MUTED;rr(x-r*.45,y+r*.8,r*.9,r*.5,r*.1);ctx.fill();
+    ctx.strokeStyle='rgba(244,236,218,'+a+')';ctx.lineWidth=G.base*.03;for(let i=0;i<7;i++){const an=Math.PI*(1+i/6);ctx.beginPath();ctx.moveTo(x+Math.cos(an)*r*1.4,y+Math.sin(an)*r*1.4);ctx.lineTo(x+Math.cos(an)*r*1.9,y+Math.sin(an)*r*1.9);ctx.stroke();}},
+  ring(G){ctx.strokeStyle='rgba(233,169,27,'+(.25+.2*Math.sin(G.t/200))+')';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(W/2+G.gx,G.cy,G.gap/2+G.base*1.25,G.base*1.25*.8,0,0,Math.PI*2);ctx.stroke();
+    const n=9,bw=G.base*.07;for(let i=0;i<n;i++){const a=.2+.25*Math.abs(Math.sin(G.t/260+i));const bh=G.base*.32*a;ctx.fillStyle=i%2?CREAM:MUS;rr(W/2+(i-(n-1)/2)*bw*1.8-bw/2,G.cy+G.base*1.05-bh/2,bw,bh,bw/2);ctx.fill();}},
+  zzz(G){const z=(G.t/700)%3;ctx.globalAlpha=.75;txt('z',W/2+G.base*1.4,G.cy-G.base*.75-z*G.base*.12,G.base*.28,CREAM);txt('z',W/2+G.base*1.7,G.cy-G.base*1.1-z*G.base*.1,G.base*.2,CREAM);ctx.globalAlpha=1;},
+  yawn(G){const p=(Math.sin(G.t/700)+1)/2;ctx.fillStyle='#2A251C';ctx.strokeStyle=CREAM;ctx.lineWidth=G.base*.035;ctx.beginPath();ctx.ellipse(W/2,G.cy+G.base*.95,G.base*(.12+.1*p),G.base*(.05+.24*p),0,0,Math.PI*2);ctx.fill();ctx.stroke();},
+  orbit(G){for(let i=0;i<3;i++){const a=G.t/500+i*Math.PI*2/3;ctx.fillStyle=i%2?CREAM:MUS;star(W/2+Math.cos(a)*G.base*1.3,G.cy-G.base*1.0+Math.sin(a)*G.base*.22,G.base*.11,5,a,.45);}},
+  fan(G){const x=G.eyes[0].x-G.base*.95,y=G.cy+G.base*.75,a=Math.sin(G.t/90)*.5;ctx.save();ctx.translate(x,y);ctx.rotate(a-.3);ctx.fillStyle=RUST;ctx.beginPath();ctx.moveTo(0,0);ctx.arc(0,0,G.base*.45,-Math.PI*.85,-Math.PI*.15);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(14,12,9,.5)';ctx.lineWidth=2;for(let i=1;i<5;i++){const an=-Math.PI*.85+i*Math.PI*.7/5;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(an)*G.base*.45,Math.sin(an)*G.base*.45);ctx.stroke();}ctx.restore();},
+  tongue(G){const y=G.cy+G.base*.92;ctx.strokeStyle=CREAM;ctx.lineWidth=G.base*.04;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2-G.base*.25,y);ctx.quadraticCurveTo(W/2,y+G.base*.08,W/2+G.base*.25,y);ctx.stroke();
+    ctx.fillStyle=RUST;const l=G.base*(.22+.04*Math.sin(G.t/150));ctx.beginPath();ctx.moveTo(W/2-G.base*.12,y+G.base*.02);ctx.lineTo(W/2-G.base*.12,y+l*.6);ctx.arc(W/2,y+l*.6,G.base*.12,Math.PI,0,true);ctx.lineTo(W/2+G.base*.12,y+G.base*.02);ctx.fill();},
+  shades(G){ctx.fillStyle='#15120D';ctx.strokeStyle=CREAM;ctx.lineWidth=G.base*.035;
+    for(const c of G.eyes){ctx.beginPath();ctx.moveTo(c.x-c.ew*.72,c.y-c.eh*.42);ctx.lineTo(c.x+c.ew*.72,c.y-c.eh*.42);ctx.quadraticCurveTo(c.x+c.ew*.7,c.y+c.eh*.5,c.x,c.y+c.eh*.48);ctx.quadraticCurveTo(c.x-c.ew*.7,c.y+c.eh*.5,c.x-c.ew*.72,c.y-c.eh*.42);ctx.fill();ctx.stroke();
+      ctx.save();ctx.strokeStyle='rgba(244,236,218,.35)';ctx.lineWidth=G.base*.05;ctx.beginPath();ctx.moveTo(c.x-c.ew*.35,c.y+c.eh*.15);ctx.lineTo(c.x+c.ew*.05,c.y-c.eh*.3);ctx.stroke();ctx.restore();}
+    const a=G.eyes[0],b=G.eyes[1];ctx.beginPath();ctx.moveTo(a.x+a.ew*.72,a.y-a.eh*.38);ctx.lineTo(b.x-b.ew*.72,b.y-b.eh*.38);ctx.stroke();},
+  notes(G){const ch=['♪','♫','♪'];for(let i=0;i<3;i++){const p=((G.t/1600)+i/3)%1,side=i%2?1:-1;ctx.globalAlpha=1-p;txt(ch[i],W/2+side*G.base*(1.45+.15*Math.sin(G.t/300+i)),G.cy+G.base*.3-p*G.base*1.4,G.base*(.3+.1*i),i===1?CREAM:MUS,'system-ui,sans-serif');}ctx.globalAlpha=1;},
+  mouth(G){const o=.3+.7*Math.abs(Math.sin(G.t/170));ctx.fillStyle='#2A251C';ctx.strokeStyle=MUS;ctx.lineWidth=G.base*.035;ctx.beginPath();ctx.ellipse(W/2,G.cy+G.base*.95,G.base*.14,G.base*.16*o,0,0,Math.PI*2);ctx.fill();ctx.stroke();},
+  phones(G){const a=G.eyes[0],b=G.eyes[1];ctx.strokeStyle=MUTED;ctx.lineWidth=G.base*.1;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a.x-a.ew*.9,G.cy);ctx.bezierCurveTo(a.x-a.ew*.9,G.cy-G.base*1.6,b.x+b.ew*.9,G.cy-G.base*1.6,b.x+b.ew*.9,G.cy);ctx.stroke();
+    ctx.fillStyle=RUST;for(const [x,s] of [[a.x-a.ew*.9,-1],[b.x+b.ew*.9,1]]){rr(x-G.base*.13+s*G.base*.04,G.cy-G.base*.3,G.base*.26,G.base*.6,G.base*.1);ctx.fill();}},
+  confetti(G){const cols=[MUS,CREAM,RUST,BLUE];for(let i=0;i<28;i++){const p=((G.t/2600)+i*.137)%1,x=((i*97)%100)/100*W+Math.sin(G.t/400+i)*10,y=p*FH;ctx.save();ctx.translate(x,y);ctx.rotate(G.t/300+i);ctx.fillStyle=cols[i%4];ctx.fillRect(-4,-2,8,4);ctx.restore();}},
+  cloud(G){const x=W/2+G.base*.6,y=G.cy-G.base*1.2;ctx.fillStyle=MUTED;for(const [dx,dy,r] of [[-.3,0,.22],[0,-.12,.28],[.3,0,.22],[0,.06,.24]]){ctx.beginPath();ctx.arc(x+dx*G.base,y+dy*G.base,r*G.base,0,Math.PI*2);ctx.fill();}
+    for(let i=0;i<5;i++){const p=((G.t/700)+i/5)%1;ctx.globalAlpha=1-p;drop(x+(i-2)*G.base*.13,y+G.base*.3+p*G.base*.6,G.base*.05,BLUE);}ctx.globalAlpha=1;},
+  bell(G){const x=W/2,y=G.cy-G.base*1.2,r=G.base*.26,a=Math.sin(G.t/40)*.25;ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle=MUS;ctx.beginPath();ctx.arc(-r*.75,-r*.85,r*.38,Math.PI,0);ctx.fill();ctx.beginPath();ctx.arc(r*.75,-r*.85,r*.38,Math.PI,0);ctx.fill();
+    ctx.fillStyle=CREAM;ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=G.base*.03;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-r*.6);ctx.moveTo(0,0);ctx.lineTo(r*.45,r*.2);ctx.stroke();ctx.restore();
+    ctx.strokeStyle='rgba(233,169,27,'+(.5+.5*Math.sin(G.t/60))+')';ctx.lineWidth=G.base*.03;for(const s of [-1,1])for(let i=0;i<2;i++){ctx.beginPath();ctx.arc(x,y,r*(1.5+i*.4),s>0?-.5:Math.PI-.5,s>0?.5:Math.PI+.5);ctx.stroke();}},
+  haha(G){const p=(G.t/900)%1;ctx.globalAlpha=1-p;txt('HA',W/2+G.base*1.4,G.cy-G.base*.6-p*G.base*.5,G.base*.3,CREAM);txt('HA',W/2-G.base*1.5,G.cy-G.base*.3-((p+.5)%1)*G.base*.5,G.base*.24,MUS);ctx.globalAlpha=1;},
+  hearts(G){for(let i=0;i<4;i++){const p=((G.t/1800)+i/4)%1;ctx.globalAlpha=1-p;ctx.fillStyle=i%2?RUST:MUS;heart(W/2+(i-1.5)*G.base*.8+Math.sin(G.t/300+i)*G.base*.1,G.cy+G.base*.6-p*G.base*1.6,G.base*.15);}ctx.globalAlpha=1;},
+  sparkle(G){const c=G.eyes[0];const a=(Math.sin(G.t/260)+1)/2;sparkle(c.x-c.ew*.6,c.y-c.eh*.55,G.base*.12*(.6+.4*a),.4+.6*a);sparkle(G.eyes[1].x+G.eyes[1].ew*.65,G.eyes[1].y+G.eyes[1].eh*.2,G.base*.08*(1-.4*a),1-.5*a);},
+};
+
+// ---------------------------------------------------------------- batch 2 effects
+const AR='system-ui,sans-serif', MONO='"IBM Plex Mono",monospace', GREEN='#7CC47F', RED='#E0533A';
+function drawBat(x,y,w,h,lv,col,b){ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;rr(x-w/2,y-h/2,w,h,h*.2);ctx.stroke();ctx.fillStyle=CREAM;rr(x+w/2,y-h*.2,b*.05,h*.4,b*.02);ctx.fill();if(lv>0){ctx.fillStyle=col;rr(x-w/2+b*.035,y-h/2+b*.035,(w-b*.07)*lv,h-b*.07,h*.12);ctx.fill();}}
+Object.assign(FX,{
+ food(G){const b=G.base,y=G.cy+b*1.05;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.05;ctx.lineCap='round';
+   const fx=W/2-b*1.1;ctx.beginPath();ctx.moveTo(fx,y-b*.35);ctx.lineTo(fx,y+b*.3);for(const d of[-.08,0,.08]){ctx.moveTo(fx+d*b,y-b*.35);ctx.lineTo(fx+d*b,y-b*.15);}ctx.moveTo(fx-b*.08,y-b*.15);ctx.lineTo(fx+b*.08,y-b*.15);ctx.stroke();
+   const kx=W/2+b*1.1;ctx.beginPath();ctx.moveTo(kx,y-b*.35);ctx.quadraticCurveTo(kx+b*.14,y-b*.1,kx,y);ctx.lineTo(kx,y+b*.3);ctx.stroke();
+   ctx.strokeStyle=MUTED;ctx.lineWidth=b*.035;ctx.beginPath();ctx.ellipse(W/2,y+b*.08,b*.6,b*.15,0,0,Math.PI*2);ctx.stroke();},
+ growl(G){const p=ph(G.t,2400);if(p<.45){ctx.save();ctx.translate(W/2+G.base*1.35,G.cy-G.base*.85);ctx.rotate(Math.sin(G.t/40)*.08);txt(LT('Grrr…','قررررر'),0,0,G.base*.24,RUST,AR);ctx.restore();}},
+ cup(G){const b=G.base,x=W/2+b*1.35,y=G.cy+b*.6,w=b*.34,h=b*.55,lv=.22+.03*Math.sin(G.t/200);
+   ctx.fillStyle='rgba(142,197,238,.55)';ctx.beginPath();ctx.moveTo(x-w*.45,y+h/2);ctx.lineTo(x+w*.45,y+h/2);ctx.lineTo(x+w*.46,y+h/2-h*lv);ctx.lineTo(x-w*.46,y+h/2-h*lv);ctx.fill();
+   ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.beginPath();ctx.moveTo(x-w/2,y-h/2);ctx.lineTo(x-w*.45,y+h/2);ctx.lineTo(x+w*.45,y+h/2);ctx.lineTo(x+w/2,y-h/2);ctx.stroke();
+   ctx.strokeStyle=RUST;ctx.beginPath();ctx.moveTo(x+w*.1,y+h*.3);ctx.lineTo(x+w*.25,y-h*.75);ctx.lineTo(x-w*.15,y-h*.9);ctx.stroke();},
+ chew(G){const b=G.base,o=Math.abs(Math.sin(G.t/120));ctx.fillStyle='#2A251C';ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.beginPath();ctx.ellipse(W/2,G.cy+b*.92,b*.16,b*(.03+.08*o),0,0,Math.PI*2);ctx.fill();ctx.stroke();
+   for(let i=0;i<5;i++){const p=((G.t/900)+i/5)%1;ctx.globalAlpha=1-p;ctx.fillStyle=i%2?MUS:'#C9A36B';ctx.fillRect(W/2+(i-2)*b*.1+Math.sin(i*7)*b*.05,G.cy+b*1+p*b*.6,b*.05,b*.05);}ctx.globalAlpha=1;},
+ puff(G){const b=G.base,p=ph(G.t,2200);if(p<.7){const k=p/.7;ctx.globalAlpha=.8*(1-k);ctx.fillStyle=CREAM;for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(W/2+b*(.35+k*.9)+i*b*.13,G.cy+b*.85-i*b*.05-k*b*.2,b*(.07+.05*i)*(.6+k),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}},
+ battery(G,m){const b=G.base,x=W/2+b*1.35,y=G.cy-b*.95,w=b*.55,h=b*.26;
+   if(m==='low'){drawBat(x,y,w,h,Math.floor(G.t/450)%2?0:.13,RED,b);return;}
+   if(m==='charge'){const lv=ph(G.t,3000);drawBat(x,y,w,h,lv,lv<.25?RED:lv<.6?MUS:GREEN,b);
+     ctx.fillStyle=CREAM;ctx.strokeStyle=INK;ctx.lineWidth=b*.02;ctx.beginPath();ctx.moveTo(x+b*.04,y-h*.6);ctx.lineTo(x-b*.08,y+h*.06);ctx.lineTo(x,y+h*.06);ctx.lineTo(x-b*.04,y+h*.6);ctx.lineTo(x+b*.08,y-h*.06);ctx.lineTo(x,y-h*.06);ctx.closePath();ctx.fill();ctx.stroke();return;}
+   drawBat(x,y,w,h,1,GREEN,b);},
+ snow(G){ctx.fillStyle=CREAM;ctx.globalAlpha=.7;for(let i=0;i<24;i++){const p=((G.t/4000)+i*.173)%1,x=((i*61)%100)/100*W+Math.sin(G.t/700+i)*12;ctx.beginPath();ctx.arc(x,p*FH,2+(i%3),0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;},
+ frost(G){ctx.fillStyle=BLUE;for(const c of G.eyes){const y=c.y-c.eh*.5;for(let i=0;i<5;i++){const x=c.x-c.ew*.4+i*c.ew*.2,l=c.ew*(.1+.08*((i*3)%2));ctx.beginPath();ctx.moveTo(x-c.ew*.06,y);ctx.lineTo(x+c.ew*.06,y);ctx.lineTo(x,y+l);ctx.fill();}}},
+ chatter(G){const b=G.base,y=G.cy+b*.92,j=Math.sin(G.t/30)*b*.02;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.03;ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<=8;i++)ctx.lineTo(W/2-b*.3+i*b*.075,y+(i%2?b*.05:-b*.05)+j);ctx.stroke();},
+ thermo(G){const b=G.base;ctx.save();ctx.translate(W/2+b*.05,G.cy+b*.92);ctx.rotate(-.35+Math.sin(G.t/600)*.05);ctx.fillStyle=CREAM;rr(0,-b*.045,b*.6,b*.09,b*.045);ctx.fill();ctx.fillStyle=RED;ctx.beginPath();ctx.arc(0,0,b*.075,0,Math.PI*2);ctx.fill();rr(0,-b*.02,b*.38,b*.04,b*.02);ctx.fill();ctx.restore();},
+ sickTint(G){ctx.fillStyle='rgba(124,196,127,.35)';for(const c of G.eyes){ctx.beginPath();ctx.ellipse(c.x,c.y+c.eh*.62,c.ew*.4,c.ew*.13,0,0,Math.PI*2);ctx.fill();}},
+ achoo(G){const p=ph(G.t,3000);if(p>.6&&p<.95){const k=(p-.6)/.35;ctx.globalAlpha=1-k;txt(LT('Achoo!','هاتشو!'),W/2+G.base*1.3,G.cy-G.base*.6,G.base*.32,CREAM,AR);ctx.fillStyle=BLUE;for(let i=0;i<7;i++){ctx.beginPath();ctx.arc(W/2+Math.cos(i*.9-.3)*k*G.base*1.4,G.cy+G.base*.9+Math.sin(i*2)*k*G.base*.4,G.base*.035,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;}},
+ bandage(G){const b=G.base,c=G.eyes[1];ctx.save();ctx.translate(c.x+c.ew*.35,G.cy-b*.95);ctx.fillStyle='#E8C9A0';ctx.rotate(.5);rr(-b*.35,-b*.09,b*.7,b*.18,b*.08);ctx.fill();ctx.rotate(-1);rr(-b*.35,-b*.09,b*.7,b*.18,b*.08);ctx.fill();ctx.restore();},
+ pain(G){const b=G.base,x=G.eyes[0].x-b*.55,y=G.cy-b*.9,a=.5+.5*Math.sin(G.t/150);ctx.strokeStyle='rgba(194,102,45,'+a+')';ctx.lineWidth=b*.045;ctx.lineCap='round';for(let i=0;i<3;i++){const an=-2.5+i*.45;ctx.beginPath();ctx.moveTo(x+Math.cos(an)*b*.12,y+Math.sin(an)*b*.12);ctx.lineTo(x+Math.cos(an)*b*.32,y+Math.sin(an)*b*.32);ctx.stroke();}},
+ sun(G){const b=G.base,x=W/2-b*1.5,y=G.cy-b*.9,a=G.t/2000;ctx.fillStyle=MUS;ctx.beginPath();ctx.arc(x,y,b*.14,0,Math.PI*2);ctx.fill();ctx.strokeStyle=MUS;ctx.lineWidth=b*.03;ctx.lineCap='round';for(let i=0;i<8;i++){const an=a+i*Math.PI/4;ctx.beginPath();ctx.moveTo(x+Math.cos(an)*b*.2,y+Math.sin(an)*b*.2);ctx.lineTo(x+Math.cos(an)*b*.28,y+Math.sin(an)*b*.28);ctx.stroke();}},
+ crack(G){const b=G.base,x0=W/2+b*.55,y0=G.cy-b*.35;ctx.strokeStyle='rgba(244,236,218,.85)';ctx.lineWidth=Math.max(1.5,b*.018);ctx.lineCap='round';
+   for(const[an,len]of[[1.9,1.3],[.4,1.0],[-.9,.8],[2.8,1.1],[-2.5,.9],[-1.6,1.2]]){ctx.beginPath();ctx.moveTo(x0,y0);let x=x0,y=y0;for(let k=1;k<=4;k++){const a2=an+Math.sin(k*3+an)*.35;x+=Math.cos(a2)*b*len*.28;y+=Math.sin(a2)*b*len*.28;ctx.lineTo(x,y);}ctx.stroke();}
+   ctx.beginPath();ctx.arc(x0,y0,b*.07,0,Math.PI*2);ctx.stroke();},
+ spark(G){const p=ph(G.t,1700);if(p<.2){const b=G.base,x=W/2+b*.55,y=G.cy-b*.35,k=1-p*5;ctx.strokeStyle=MUS;ctx.lineWidth=b*.025;for(let i=0;i<6;i++){const an=i*1.05+G.t/50;ctx.beginPath();ctx.moveTo(x+Math.cos(an)*b*.08,y+Math.sin(an)*b*.08);ctx.lineTo(x+Math.cos(an)*b*.3*k,y+Math.sin(an)*b*.3*k);ctx.stroke();}}},
+ glitch(G){const b=G.base,s=Math.floor(G.t/90),cols=['rgba(233,169,27,.6)','rgba(194,102,45,.6)','rgba(142,197,238,.5)'];for(let i=0;i<7;i++){const r=hsh(s*7+i);if(r<.45)continue;ctx.fillStyle=cols[i%3];ctx.fillRect(W/2-b*1.7+hsh(r*99)*b*.8,G.cy-b*.9+r*b*1.8,b*(.8+hsh(r*31)*1.8),b*(.03+.07*hsh(r*13)));}},
+ spinner(G){const b=G.base,a=G.t/250;ctx.lineCap='round';ctx.strokeStyle='rgba(244,236,218,.15)';ctx.lineWidth=b*.08;ctx.beginPath();ctx.arc(W/2,G.cy,b*.6,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=MUS;ctx.beginPath();ctx.arc(W/2,G.cy,b*.6,a,a+Math.PI*1.3);ctx.stroke();txt('BKR',W/2,G.cy,b*.3,CREAM);txt('restarting…',W/2,G.cy+b*1.0,b*.14,MUTED,MONO);},
+ wifi(G,m){const b=G.base,x=W/2+b*1.35,y=G.cy-b*.65,n=m==='anim'?Math.floor(G.t/400)%4:3;ctx.lineCap='round';
+   for(let i=0;i<3;i++){ctx.strokeStyle=m==='off'?'rgba(169,159,138,.6)':(i<n?CREAM:'rgba(244,236,218,.2)');ctx.lineWidth=b*.055;ctx.beginPath();ctx.arc(x,y,b*(.13+i*.13),-Math.PI*.75,-Math.PI*.25);ctx.stroke();}
+   ctx.fillStyle=m==='off'?MUTED:CREAM;ctx.beginPath();ctx.arc(x,y,b*.045,0,Math.PI*2);ctx.fill();
+   if(m==='off'){ctx.strokeStyle=RED;ctx.lineWidth=b*.06;ctx.beginPath();ctx.moveTo(x-b*.32,y-b*.48);ctx.lineTo(x+b*.32,y+b*.08);ctx.stroke();}},
+ progress(G){const b=G.base,p=ph(G.t,4000),w=b*2,y=G.cy+b*1.05;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.03;rr(W/2-w/2,y-b*.07,w,b*.14,b*.07);ctx.stroke();ctx.fillStyle=MUS;rr(W/2-w/2+b*.03,y-b*.04,Math.max(b*.04,(w-b*.06)*p),b*.08,b*.04);ctx.fill();txt(Math.floor(p*100)+'%',W/2,y+b*.25,b*.14,MUTED,MONO);},
+ scan(G){const b=G.base,p=(Math.sin(G.t/700)+1)/2,y=G.cy-b*1.0+p*b*2.0,gr=ctx.createLinearGradient(0,y-b*.15,0,y+b*.15);gr.addColorStop(0,'rgba(233,169,27,0)');gr.addColorStop(.5,'rgba(233,169,27,.35)');gr.addColorStop(1,'rgba(233,169,27,0)');
+   ctx.fillStyle=gr;ctx.fillRect(W/2-b*1.7,y-b*.15,b*3.4,b*.3);ctx.strokeStyle=MUS;ctx.lineWidth=b*.025;ctx.beginPath();ctx.moveTo(W/2-b*1.7,y);ctx.lineTo(W/2+b*1.7,y);ctx.stroke();
+   ctx.strokeStyle=CREAM;ctx.lineWidth=b*.04;ctx.lineCap='round';const X0=W/2-b*1.8,X1=W/2+b*1.8,Y0=G.cy-b*1.1,Y1=G.cy+b*1.1,c=b*.25;
+   for(const[x,y2,sx,sy]of[[X0,Y0,1,1],[X1,Y0,-1,1],[X0,Y1,1,-1],[X1,Y1,-1,-1]]){ctx.beginPath();ctx.moveTo(x,y2+sy*c);ctx.lineTo(x,y2);ctx.lineTo(x+sx*c,y2);ctx.stroke();}},
+ err(G){if(Math.floor(G.t/400)%2)txt('ERROR',W/2,G.cy+G.base*1.0,G.base*.24,RED,MONO);},
+ gloss(G){ctx.fillStyle='rgba(244,236,218,.9)';for(const c of G.eyes){ctx.beginPath();ctx.arc(c.x+c.ew*.18,c.y+c.eh*.12,c.ew*.09,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(c.x-c.ew*.05,c.y+c.eh*.28,c.ew*.05,0,Math.PI*2);ctx.fill();}
+   ctx.fillStyle='rgba(142,197,238,.55)';for(const c of G.eyes){ctx.beginPath();ctx.ellipse(c.x,c.y+c.eh*.47,c.ew*.38,c.eh*.05,0,0,Math.PI*2);ctx.fill();}},
+ wobbly(G){const b=G.base,y=G.cy+b*.98;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.lineCap='round';ctx.beginPath();for(let i=0;i<=10;i++)ctx.lineTo(W/2-b*.2+i*b*.04,y+Math.sin(i*1.2+G.t/80)*b*.015-Math.sin(i/10*Math.PI)*b*.06);ctx.stroke();},
+ pout(G){const b=G.base,x=W/2-b*.2,y=G.cy+b*.95;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.04;ctx.lineCap='round';ctx.beginPath();ctx.arc(x,y+b*.12,b*.12,-2.5,-.64);ctx.stroke();},
+ scream(G){const b=G.base;ctx.fillStyle='#2A251C';ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.beginPath();ctx.ellipse(W/2,G.cy+b*1.02,b*.13,b*(.24+.03*Math.sin(G.t/60)),0,0,Math.PI*2);ctx.fill();ctx.stroke();},
+ grimace(G){const b=G.base,y=G.cy+b*.95,w=b*.5,h=b*.16;ctx.fillStyle=CREAM;rr(W/2-w/2,y-h/2,w,h,h*.3);ctx.fill();ctx.strokeStyle=INK;ctx.lineWidth=b*.02;ctx.beginPath();ctx.moveTo(W/2-w/2,y);ctx.lineTo(W/2+w/2,y);for(let i=1;i<5;i++){ctx.moveTo(W/2-w/2+i*w/5,y-h/2);ctx.lineTo(W/2-w/2+i*w/5,y+h/2);}ctx.stroke();},
+ handMouth(G){const b=G.base,x=W/2+b*.05,y=G.cy+b*.95+Math.sin(G.t/90)*b*.02;ctx.fillStyle=CREAM;rr(x-b*.28,y-b*.15,b*.56,b*.3,b*.14);ctx.fill();ctx.strokeStyle='rgba(14,12,9,.35)';ctx.lineWidth=b*.02;for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(x-b*.28+i*b*.14,y-b*.15);ctx.lineTo(x-b*.28+i*b*.14,y);ctx.stroke();}},
+ boom(G){const b=G.base,p=ph(G.t,2000);if(p>.6)return;const k=p/.6,x=W/2,y=G.cy-b*1.0;ctx.globalAlpha=1-k;for(let i=0;i<12;i++){const an=i*Math.PI/6;ctx.fillStyle=[RUST,MUS,CREAM][i%3];ctx.beginPath();ctx.arc(x+Math.cos(an)*k*b*1.2,y+Math.sin(an)*k*b*.6-k*b*.2,b*(.1-.06*k),0,Math.PI*2);ctx.fill();}ctx.fillStyle=MUS;star(x,y,b*.32*(1-k*.5),8,0,.5);ctx.globalAlpha=1;},
+ wow(G){const b=G.base;ctx.fillStyle='#2A251C';ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.beginPath();ctx.arc(W/2,G.cy+b*.98,b*.1,0,Math.PI*2);ctx.fill();ctx.stroke();},
+ say(G,a){txt(LT(...a.split('|')),W/2+G.base*1.4,G.cy-G.base*.85,G.base*.28,CREAM,AR);},
+ arms(G){const b=G.base,k=(Math.sin(G.t/500)+1)/2;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.11;ctx.lineCap='round';for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(W/2+s*b*1.75,G.cy+b*.95);ctx.quadraticCurveTo(W/2+s*b*1.65,G.cy+b*.1,W/2+s*b*(.95-.3*k),G.cy+b*.55);ctx.stroke();}ctx.fillStyle=RUST;heart(W/2,G.cy+b*1.0,b*.2);},
+ hourglass(G){const b=G.base,x=W/2+b*1.35,y=G.cy-b*.85,w=b*.2,h=b*.3,p=ph(G.t,3000);ctx.fillStyle=MUS;
+   ctx.beginPath();ctx.moveTo(x-w*.85*(1-p),y-h*.9*(1-p));ctx.lineTo(x+w*.85*(1-p),y-h*.9*(1-p));ctx.lineTo(x,y);ctx.fill();
+   ctx.beginPath();ctx.moveTo(x-w*.85,y+h*.9);ctx.lineTo(x+w*.85,y+h*.9);ctx.lineTo(x,y+h*.9-h*.8*p);ctx.fill();ctx.fillRect(x-1,y,2,h*.9);
+   ctx.strokeStyle=CREAM;ctx.lineWidth=b*.03;ctx.beginPath();ctx.moveTo(x-w,y-h);ctx.lineTo(x+w,y-h);ctx.lineTo(x-w,y+h);ctx.lineTo(x+w,y+h);ctx.closePath();ctx.stroke();},
+ yuck(G){const b=G.base,y=G.cy+b*.95;ctx.strokeStyle=GREEN;ctx.lineWidth=b*.045;ctx.lineCap='round';ctx.beginPath();for(let i=0;i<=12;i++)ctx.lineTo(W/2-b*.3+i*b*.05,y+Math.sin(i*1.6+G.t/150)*b*.045);ctx.stroke();},
+ brokenHeart(G){const b=G.base,x=W/2,y=G.cy-b*1.05,p=ph(G.t,3000),d=p<.35?0:Math.min(1,(p-.35)/.3)*b*.12,s0=b*.34;
+   for(const s of[-1,1]){ctx.save();ctx.translate(x+s*d,y+d*.6);ctx.rotate(s*d/b*1.2);ctx.beginPath();ctx.moveTo(0,-s0*.6);ctx.lineTo(s*s0*.12,-s0*.25);ctx.lineTo(-s*s0*.08,0);ctx.lineTo(s*s0*.1,s0*.2);ctx.lineTo(0,s0*.5);ctx.lineTo(s*s0*2,s0*.5);ctx.lineTo(s*s0*2,-s0*1.2);ctx.lineTo(0,-s0*1.2);ctx.closePath();ctx.clip();ctx.fillStyle=RUST;heart(0,0,s0);ctx.restore();}},
+ brows(G,m){const b=G.base;ctx.fillStyle=CREAM;for(const c of G.eyes){const off=m==='wiggle'?Math.abs(Math.sin(G.t/160))*b*.18:0;ctx.save();ctx.translate(c.x,c.y-c.eh*.62-b*.12-off);ctx.rotate(m==='wiggle'?0:c.dir*.25);rr(-c.ew*.4,-b*.04,c.ew*.8,b*.08,b*.04);ctx.fill();ctx.restore();}},
+ kiss(G){const b=G.base,x=W/2+b*.05,y=G.cy+b*.93;ctx.fillStyle=RUST;ctx.beginPath();ctx.ellipse(x,y-b*.045,b*.09,b*.05,0,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.ellipse(x,y+b*.045,b*.09,b*.05,0,0,Math.PI*2);ctx.fill();
+   const p=ph(G.t,1800);ctx.globalAlpha=1-p;heart(x+b*.2+p*b*1.3,y-p*b*1.3,b*(.12+.12*p));ctx.globalAlpha=1;},
+ cap(G){const b=G.base,y=G.cy-b*.92;ctx.fillStyle=RUST;ctx.beginPath();ctx.ellipse(W/2,y+b*.05,b*1.25,b*.5,0,Math.PI,0);ctx.fill();ctx.fillStyle='#A9541F';rr(W/2-b*1.85,y-b*.02,b*.8,b*.13,b*.06);ctx.fill();ctx.fillStyle=MUS;ctx.beginPath();ctx.arc(W/2,y-b*.45,b*.06,0,Math.PI*2);ctx.fill();ctx.fillStyle=CREAM;rr(W/2+b*.3,y-b*.25,b*.4,b*.1,b*.05);ctx.fill();},
+ halo(G){const b=G.base,y=G.cy-b*1.05+Math.sin(G.t/500)*b*.04;ctx.strokeStyle='rgba(233,169,27,.3)';ctx.lineWidth=b*.14;ctx.beginPath();ctx.ellipse(W/2,y,b*.7,b*.16,0,0,Math.PI*2);ctx.stroke();ctx.strokeStyle=CREAM;ctx.lineWidth=b*.05;ctx.stroke();},
+ horns(G){const b=G.base;ctx.fillStyle=RUST;for(const c of G.eyes){const x=c.x,y=G.cy-b*.82;ctx.beginPath();ctx.moveTo(x-b*.15,y+b*.05);ctx.quadraticCurveTo(x-c.dir*b*.05,y-b*.2,x-c.dir*b*.2,y-b*.48);ctx.quadraticCurveTo(x+c.dir*b*.02,y-b*.1,x+b*.15,y+b*.05);ctx.closePath();ctx.fill();}},
+ grin(G){const b=G.base,y=G.cy+b*.85;ctx.fillStyle='#2A251C';ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.beginPath();ctx.moveTo(W/2-b*.35,y);ctx.quadraticCurveTo(W/2,y+b*.38,W/2+b*.35,y);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle=CREAM;for(const s of[-1,1]){ctx.beginPath();ctx.moveTo(W/2+s*b*.2,y+b*.02);ctx.lineTo(W/2+s*b*.12,y+b*.02);ctx.lineTo(W/2+s*b*.16,y+b*.12);ctx.fill();}},
+ coins(G){for(let i=0;i<12;i++){const p=((G.t/2200)+i*.19)%1,x=((i*37)%100)/100*W;ctx.save();ctx.translate(x,p*FH);ctx.scale(Math.max(.15,Math.abs(Math.cos(G.t/200+i))),1);ctx.fillStyle=MUS;ctx.beginPath();ctx.arc(0,0,G.base*.09,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#B7820F';ctx.lineWidth=2;ctx.stroke();ctx.restore();}},
+ finger(G){const b=G.base,x=W/2,y=G.cy+b*.95;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.035;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(x-b*.22,y);ctx.lineTo(x+b*.22,y);ctx.stroke();ctx.fillStyle=CREAM;rr(x-b*.06,y-b*.35,b*.12,b*.55,b*.06);ctx.fill();rr(x-b*.16,y+b*.1,b*.32,b*.25,b*.1);ctx.fill();
+   const p=ph(G.t,1500);ctx.globalAlpha=1-p;txt(LT('Shhh','ششش'),x+b*.7+p*b*.4,y-b*.25-p*b*.2,b*.22,MUTED,AR);ctx.globalAlpha=1;},
+ zip(G){const b=G.base,y=G.cy+b*.95,w=b*.6;ctx.strokeStyle=CREAM;ctx.lineWidth=b*.04;ctx.beginPath();ctx.moveTo(W/2-w/2,y);ctx.lineTo(W/2+w/2,y);ctx.stroke();ctx.lineWidth=b*.025;for(let i=0;i<=8;i++){const x=W/2-w/2+i*w/8;ctx.beginPath();ctx.moveTo(x,y-b*.05);ctx.lineTo(x,y+b*.05);ctx.stroke();}ctx.fillStyle=MUS;rr(W/2+w/2-b*.02,y-b*.06,b*.1,b*.2,b*.03);ctx.fill();},
+ ledge(G){const b=G.base,y=CY+b*.55;ctx.fillStyle=INK;ctx.fillRect(0,y,W,H);ctx.fillStyle=MUS;rr(W/2-b*1.9,y-b*.03,b*3.8,b*.06,b*.03);ctx.fill();ctx.fillStyle=CREAM;for(const s of[-1,1]){rr(W/2+s*b*1.2-b*.18,y-b*.1,b*.36,b*.16,b*.08);ctx.fill();}},
+ hands(G){const b=G.base,p=ph(G.t,3500),pk=p>.55&&p<.85?Math.sin((p-.55)/.3*Math.PI):0;G.eyes.forEach((c,i)=>{const dy=i===1?pk*c.eh*.75:0;ctx.fillStyle=CREAM;rr(c.x-c.ew*.7,c.y-c.eh*.65+dy,c.ew*1.4,c.eh*1.25,c.ew*.45);ctx.fill();ctx.strokeStyle='rgba(14,12,9,.3)';ctx.lineWidth=b*.025;for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(c.x-c.ew*.7+k*c.ew*.35,c.y-c.eh*.65+dy);ctx.lineTo(c.x-c.ew*.7+k*c.ew*.35,c.y-c.eh*.1+dy);ctx.stroke();}});},
+ wave(G,a){const b=G.base,x=W/2+b*1.55,y=G.cy+b*.55,r=Math.sin(G.t/160)*.45;ctx.save();ctx.translate(x,y);ctx.rotate(r);ctx.fillStyle=CREAM;rr(-b*.17,-b*.6,b*.34,b*.42,b*.12);ctx.fill();for(let i=0;i<4;i++){rr(-b*.17+i*b*.09,-b*.85,b*.07,b*.32,b*.035);ctx.fill();}ctx.save();ctx.translate(-b*.17,-b*.4);ctx.rotate(-.6);rr(-b*.22,-b*.04,b*.24,b*.08,b*.04);ctx.fill();ctx.restore();rr(-b*.07,-b*.2,b*.14,b*.3,b*.05);ctx.fill();ctx.restore();if(a)txt(LT(...a.split('|')),W/2-b*1.45,G.cy-b*.8,b*.32,MUS,AR);},
+ salute(G){const b=G.base,c=G.eyes[1],x=c.x+c.ew*.75,y=c.y-c.eh*.6;ctx.fillStyle=CREAM;ctx.save();ctx.translate(x,y);ctx.rotate(-.35);rr(-b*.6,-b*.13,b*.62,b*.26,b*.1);ctx.fill();ctx.strokeStyle='rgba(14,12,9,.3)';ctx.lineWidth=b*.02;for(let k=1;k<4;k++){ctx.beginPath();ctx.moveTo(-b*.6,-b*.13+k*b*.065);ctx.lineTo(-b*.3,-b*.13+k*b*.065);ctx.stroke();}ctx.restore();ctx.save();ctx.translate(x,y);ctx.rotate(1.1);rr(0,-b*.07,b*.7,b*.14,b*.07);ctx.fill();ctx.restore();},
+ partyHat(G){const b=G.base;ctx.save();ctx.translate(W/2+b*.3,G.cy-b*.85);ctx.rotate(.22);ctx.fillStyle=MUS;ctx.beginPath();ctx.moveTo(-b*.3,0);ctx.lineTo(b*.3,0);ctx.lineTo(0,-b*.72);ctx.closePath();ctx.fill();ctx.strokeStyle=RUST;ctx.lineWidth=b*.05;for(let i=1;i<3;i++){const yy=-b*.72*i/3,hw=b*.3*(1-i/3);ctx.beginPath();ctx.moveTo(-hw,yy);ctx.lineTo(hw,yy);ctx.stroke();}ctx.fillStyle=CREAM;ctx.beginPath();ctx.arc(0,-b*.74,b*.08,0,Math.PI*2);ctx.fill();ctx.restore();},
+ cake(G){const b=G.base,x=W/2,y=G.cy+b*1.12,w=b*.9,h=b*.32;ctx.fillStyle='#8A4A22';rr(x-w/2,y-h/2,w,h,b*.05);ctx.fill();ctx.fillStyle=CREAM;rr(x-w/2,y-h/2,w,h*.35,b*.05);ctx.fill();
+   for(let i=-1;i<=1;i++){const cx=x+i*b*.25;ctx.fillStyle=i?BLUE:RUST;rr(cx-b*.03,y-h/2-b*.22,b*.06,b*.22,b*.02);ctx.fill();const f=1+.25*Math.sin(G.t/70+i*2);ctx.fillStyle=MUS;ctx.beginPath();ctx.ellipse(cx,y-h/2-b*.29,b*.04,b*.07*f,0,0,Math.PI*2);ctx.fill();}},
+ gamepad(G){const b=G.base,x=W/2,y=G.cy+b*1.12,w=b*.95,h=b*.38;ctx.fillStyle=MUTED;rr(x-w/2,y-h/2,w,h,h*.45);ctx.fill();ctx.fillStyle=INK;rr(x-w*.33-b*.1,y-b*.03,b*.2,b*.06,b*.02);ctx.fill();rr(x-w*.33-b*.03,y-b*.1,b*.06,b*.2,b*.02);ctx.fill();
+   const pr=Math.floor(G.t/200)%4;[[.27,-.07],[.35,0],[.19,0],[.27,.07]].forEach(([dx,dy],i)=>{ctx.fillStyle=i===pr?MUS:RUST;ctx.beginPath();ctx.arc(x+w*dx,y+b*dy,b*.04,0,Math.PI*2);ctx.fill();});},
+ mask(G){const b=G.base,a=G.eyes[0],c=G.eyes[1],x0=a.x-a.ew*.9,x1=c.x+c.ew*.9;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x0,G.cy-b*.42,x1-x0,b*.84,b*.4);else ctx.rect(x0,G.cy-b*.42,x1-x0,b*.84);
+   for(const e of G.eyes){ctx.moveTo(e.x+e.ew*.42,e.y);ctx.ellipse(e.x,e.y,e.ew*.42,e.eh*.3,0,0,Math.PI*2);}ctx.fillStyle=RUST;ctx.fill('evenodd');
+   ctx.strokeStyle=RUST;ctx.lineWidth=b*.1;ctx.lineCap='round';for(let i=0;i<2;i++){const w2=Math.sin(G.t/150+i)*b*.1;ctx.beginPath();ctx.moveTo(x1-b*.05,G.cy);ctx.quadraticCurveTo(x1+b*.3,G.cy+b*(.05+i*.15)+w2,x1+b*.55,G.cy+b*(.15+i*.25)+w2*1.5);ctx.stroke();}},
+ fanous(G){const b=G.base,x=W/2+b*1.5,y0=G.cy-b*1.25;ctx.save();ctx.translate(x,y0);ctx.rotate(Math.sin(G.t/700)*.15);ctx.strokeStyle=MUTED;ctx.lineWidth=b*.02;ctx.beginPath();ctx.moveTo(0,-b*.3);ctx.lineTo(0,0);ctx.stroke();
+   ctx.fillStyle='rgba(233,169,27,'+(.22+.12*Math.sin(G.t/120))+')';ctx.beginPath();ctx.arc(0,b*.42,b*.45,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle=RUST;ctx.beginPath();ctx.moveTo(-b*.12,b*.08);ctx.lineTo(b*.12,b*.08);ctx.lineTo(0,-b*.05);ctx.fill();
+   ctx.fillStyle=MUS;ctx.beginPath();ctx.moveTo(-b*.12,b*.08);ctx.lineTo(b*.12,b*.08);ctx.lineTo(b*.2,b*.4);ctx.lineTo(b*.12,b*.72);ctx.lineTo(-b*.12,b*.72);ctx.lineTo(-b*.2,b*.4);ctx.closePath();ctx.fill();
+   ctx.strokeStyle=RUST;ctx.lineWidth=b*.025;ctx.stroke();ctx.beginPath();ctx.moveTo(-b*.2,b*.4);ctx.lineTo(b*.2,b*.4);ctx.moveTo(0,b*.08);ctx.lineTo(0,b*.72);ctx.stroke();
+   ctx.fillStyle=RUST;rr(-b*.14,b*.72,b*.28,b*.07,b*.02);ctx.fill();ctx.restore();
+   const mx=W/2-b*1.5,my=G.cy-b*1.0;ctx.fillStyle=CREAM;ctx.beginPath();ctx.arc(mx,my,b*.18,0,Math.PI*2);ctx.fill();ctx.fillStyle=INK;ctx.beginPath();ctx.arc(mx+b*.08,my-b*.05,b*.16,0,Math.PI*2);ctx.fill();},
+});
+
+
 
   function draw(t){
-    const target = EX[asleep ? 'sleepy' : mood] || EX.neutral;
-    for (const k in target) cur[k] += (target[k]-cur[k]) * 0.16;
+    FH = H;
+    const x = EX[asleep ? 'sleepy' : mood] || EX.neutral;
+    if (x !== lastX){ const ns = [shapeOf(x,'L'), shapeOf(x,'R')]; if (ns[0] !== shapes[0] || ns[1] !== shapes[1]){ oldShapes = shapes; chg = t; } shapes = ns; lastX = x; }
+    const dyn = x.dyn ? x.dyn(t) : null;
+    const tgt = side => ({...N, ...(x.e||{}), ...(x[side]||{}), ...(dyn||{})});
+    const tL = tgt('L'), tR = tgt('R');
+    for (const k in N){ curL[k] += (tL[k]-curL[k]) * 0.16; curR[k] += (tR[k]-curR[k]) * 0.16; }
     if (mood !== 'love') hearts += (0 - hearts)*0.2; else hearts += (1-hearts)*0.2;
     if (moodUntil && t > moodUntil){ moodUntil = 0; setMood(mode==='listening'?'listening':'neutral'); }
-    if (t > nextWander && mode==='idle'){ gazeT = {x:(Math.random()*2-1)*.7, y:(Math.random()*2-1)*.35}; nextWander = t + 1600 + Math.random()*2600; }
-    gaze.x += (gazeT.x-gaze.x)*.08; gaze.y += (gazeT.y-gaze.y)*.08;
+
+    // bigger props (hats, books, lanterns…) need room: shrink the face a little only for those expressions
+    const hasProps = !!(x.fx && x.fx.length); propK += ((hasProps?1:0) - propK) * 0.1;
+    const base = Math.min(W*0.19, H*0.36) * (1 - 0.3*propK);
+    const cy0 = H*(0.43 + 0.03*propK);
+    CY = cy0;
+    const G0 = {base, cy:cy0, t};
+    const hasFly = hasProps && x.fx.includes('fly');
+    if (hasFly && mode==='idle'){ flyUpd(t, G0); gazeT = {x:Math.max(-1,Math.min(1,(fly.x-W/2)/(base*2))), y:Math.max(-1,Math.min(1,(fly.y-cy0)/(base*1.2)))}; }
+    else if (x.g && mode==='idle' && t > nextWander){ gazeT = x.g(t, G0); }
+    else if (t > nextWander && mode==='idle'){ gazeT = {x:(Math.random()*2-1)*.7, y:(Math.random()*2-1)*.35}; nextWander = t + 1600 + Math.random()*2600; }
+    const gs = hasFly ? .18 : .08;
+    gaze.x += (gazeT.x-gaze.x)*gs; gaze.y += (gazeT.y-gaze.y)*gs;
     if (t > nextBlink && !asleep){ blink = 1; nextBlink = t + 2500 + Math.random()*3500; }
     blink = Math.max(0, blink - 0.09);
     const bl = blink > 0 ? Math.sin(blink*Math.PI) : 0;
     if (!asleep && mode==='idle' && t - lastTouch > S.sleep*1000){ asleep = true; setMood('sleepy'); }
     bounce *= 0.9;
+    const k = (t-chg)/110; let sh = shapes, sq = 1; if (k < 1){ sh = oldShapes; sq = 1-.95*k; } else if (k < 2){ sq = .05+.95*(k-1); }
 
     ctx.fillStyle = INK; ctx.fillRect(0,0,W,H);
     const g = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*.7);
     g.addColorStop(0,'rgba(233,169,27,0.05)'); g.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
 
-    const base = Math.min(W*0.19, H*0.36);
-    const ew = base*cur.w, ehRaw = base*1.25*cur.h;
-    const breathe = Math.sin(t/900)*base*0.02;
-    const eh = ehRaw * (1 - 0.92*bl);
-    const gap = base*0.62;
-    const cy = H*0.43 + breathe + (gaze.y + cur.gy*0.6)*base*0.22 - bounce*base*0.15;
-    const gx = gaze.x*base*0.3;
+    let ox = 0, oy = 0, rot = x.tilt || 0;
+    if (x.bob){ const [a,p,hop] = x.bob; const s = Math.sin(t/p*Math.PI); oy += -(hop?Math.abs(s):s)*a*base*.5; }
+    if (x.shake){ const [a,p] = x.shake; ox += Math.sin(t/p*7)*a*base*3; oy += Math.cos(t/p*5)*a*base*1.5; }
+    if (x.wob){ const [a,p] = x.wob; rot += Math.sin(t/p)*a; }
+    if (x.motion){ const m = x.motion(t, base) || {}; ox += m.ox||0; oy += m.oy||0; rot += m.rot||0; }
+    if (hasFly){ const d = t-fly.swat; if (d < 450){ const e = Math.sin(d/450*Math.PI); ox += Math.sign(fly.x-W/2)*e*base*.35; oy += -e*base*.15; } }
+    if (Music.playing) oy -= Music.beat*base*0.12;
 
-    for (const dir of [1,-1]) {
-      const cx = W/2 + gx + (dir===1 ? -(gap/2+ew/2) : (gap/2+ew/2));
-      const ex = cx - ew/2, ey = cy - eh/2;
-      if (hearts > 0.5){ ctx.fillStyle = MUSTARD; heart(cx, cy, ew*0.75*(1+Math.sin(t/180)*0.05)); continue; }
-      ctx.save();
-      rr(ex, ey, ew, eh, ew*cur.r); ctx.clip();
-      ctx.fillStyle = MUSTARD; ctx.fillRect(ex, ey, ew, eh);
-      ctx.fillStyle = 'rgba(244,236,218,0.85)';
-      rr(ex+ew*0.18, ey+eh*0.14, ew*0.2, Math.max(2,eh*0.16), ew*0.08); ctx.fill();
-      ctx.fillStyle = INK;
-      lidTop(ex, ey, ew, eh, cur.top, cur.tilt, dir);
-      if (cur.bot > 0.01){ const ry = eh*0.62; ctx.beginPath(); ctx.ellipse(cx, ey+eh + ry*(1-2*cur.bot), ew*0.85, ry, 0, 0, Math.PI*2); ctx.fill(); }
+    const breathe = Math.sin(t/900)*base*0.02;
+    const gap = base*0.62;
+    const cy = cy0 + breathe + (gaze.y + (curL.gy+curR.gy)/2*0.6)*base*0.22 - bounce*base*0.15 + oy;
+    const gx = gaze.x*base*0.3 + ox;
+    const ehRaw = base*1.25*curL.h, ew0 = base*curL.w;
+
+    ctx.save(); ctx.translate(W/2, cy); ctx.rotate(rot); ctx.translate(-W/2, -cy);
+    const eyes = [];
+    [[1,curL,0],[-1,curR,1]].forEach(([dir,p,i]) => {
+      const ew = base*p.w, eh = base*1.25*p.h;
+      const cx = W/2 + gx + (dir===1 ? -(gap/2+ew/2) : (gap/2+ew/2)) + p.dx*base*dir;
+      eyes.push({x:cx, y:cy, ew, eh, dir});
+      if (hearts > 0.5){ ctx.fillStyle = MUSTARD; heart(cx, cy, ew*0.75*(1+Math.sin(t/180)*0.05)); return; }
+      ctx.save(); ctx.translate(cx,cy); ctx.scale(1,sq); ctx.translate(-cx,-cy);
+      eye(cx, cy, p, dir, sh[i], sh[i]==='rect' ? bl : 0, base, t);
       ctx.restore();
-    }
-    const wy = cy + base*1.05;
+    });
+    const GG = {t, base, cy, gx, gap, eyes};
+    for (const f of (x.fx||[])){ const i = f.indexOf(':'), n = i<0 ? f : f.slice(0,i), a = i<0 ? undefined : f.slice(i+1); if (FX[n]) FX[n](GG, a); }
+    ctx.restore();
+
+    const ew = ew0, wy = cy + base*1.05;
     if (mode === 'listening'){
       ctx.strokeStyle = 'rgba(233,169,27,'+(0.25+0.2*Math.sin(t/200))+')'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.ellipse(W/2+gx, cy, gap/2+ew*1.25, ehRaw*0.8, 0, 0, Math.PI*2); ctx.stroke();
@@ -303,7 +686,8 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
     if (mode === 'thinking'){
       for (let i=0;i<3;i++){ const a = (Math.sin(t/220 - i*0.8)+1)/2; ctx.fillStyle = 'rgba(244,236,218,'+(0.3+0.7*a)+')'; ctx.beginPath(); ctx.arc(W/2 + (i-1)*base*0.22, wy, base*0.06, 0, Math.PI*2); ctx.fill(); }
     }
-    if (asleep){ ctx.fillStyle = 'rgba(244,236,218,0.7)'; ctx.font = (base*0.28)+'px "Saira Stencil One"'; const z = (t/700)%3; ctx.fillText('z', W/2+ew*1.4, cy-ehRaw*0.6 - z*base*0.12); ctx.font = (base*0.2)+'px "Saira Stencil One"'; ctx.fillText('z', W/2+ew*1.7, cy-ehRaw*0.9 - z*base*0.1); }
+    if (asleep){ ctx.fillStyle = 'rgba(244,236,218,0.7)'; ctx.font = (base*0.28)+'px "Saira Stencil One"'; ctx.textAlign='left'; ctx.textBaseline='alphabetic'; const z = (t/700)%3; ctx.fillText('z', W/2+ew*1.4, cy-ehRaw*0.6 - z*base*0.12); ctx.font = (base*0.2)+'px "Saira Stencil One"'; ctx.fillText('z', W/2+ew*1.7, cy-ehRaw*0.9 - z*base*0.1); }
+    Life.tick(t);
     requestAnimationFrame(draw);
   }
 
@@ -457,37 +841,44 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   // =====================================================================
   const Ears = (() => {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    let rec = null, active = false, wakeLoop = false, wantCmd = false, level = 0;
+    let rec = null, active = false, wakeLoop = false, wantCmd = false, level = 0, pendWake = null;
     function supported(){ return !!SR; }
-    function wakeWords(){ return S.wake.split(',').map(w => w.trim().toLowerCase()).filter(Boolean); }
+    const ALIASES = ['hey bkr','hey baker','hey bakr','hey backer','hey becker','hey bakar','hey beker','hey bekar','hey b k r','hey bk','hi bkr','hi baker','hey vicar','hey bigger','hey packer','يا بكر','هاي بكر','هاي باكر','يا باكر','اهلا بكر'];
+    function wakeWords(){ return [...new Set([...S.wake.split(',').map(w => w.trim().toLowerCase()).filter(Boolean), ...ALIASES])].sort((a,b)=>b.length-a.length); }
+    function wakeChip(on){ const c = $('wakeChip'); if (c) c.hidden = !on; }
     function make(continuous){
       const r = new SR(); r.lang = S.hear; r.interimResults = true; r.continuous = continuous; r.maxAlternatives = 1; return r;
     }
     function listenOnce(){
       if (!SR){ sysMsg('Speech recognition is not available in this browser. Use Chrome on Android.'); return; }
-      stopAll(); Voice.stop();
+      stopAll(); Voice.stop(); Music.duck(true); Life.poke(); if (Alarms.ringing) Alarms.stopRing();
       rec = make(false); active = true; let finalText = '';
       setMode('listening'); setMood('listening'); chirp('listen'); say(null, null, null);
       rec.onresult = e => { let t = ''; for (let i=e.resultIndex;i<e.results.length;i++){ t += e.results[i][0].transcript; if (e.results[i].isFinal) finalText = t; } level = 0.6; setTimeout(()=>level=0, 150); say(t, null); };
       rec.onerror = e => { active = false;
         const msg = {'not-allowed':'Microphone permission is blocked. Allow the microphone for this site in Chrome settings.','no-speech':'I did not hear anything. Tap the mic and try again.','network':'Speech recognition needs internet.','audio-capture':'No microphone found.'}[e.error] || ('Speech error: '+e.error);
         setMode('idle'); setMood(e.error==='no-speech'?'neutral':'sad', 1500); sysMsg(msg); };
-      rec.onend = () => { if (!active) { resumeWake(); return; } active = false; const t = finalText.trim();
+      rec.onend = () => { Music.duck(false); if (!active) { resumeWake(); return; } active = false; const t = finalText.trim();
         if (t){ Brain.handle(t, 'voice'); } else { setMode('idle'); setMood('neutral'); cap.innerHTML=''; resumeWake(); } };
       try { rec.start(); } catch(e){ active = false; setMode('idle'); sysMsg('Could not start the microphone: '+e.message); }
     }
-    function stopAll(){ wakeLoop = false; active = false; try { rec && rec.abort(); } catch(e){} rec = null; }
+    function stopAll(){ wakeLoop = false; active = false; clearTimeout(pendWake); wakeChip(false); try { rec && rec.abort(); } catch(e){} rec = null; }
     // always-listening mode: waits for a wake word, then treats the rest as the request
     function startWake(){
       if (!SR || !S.wakeOn || mode !== 'idle') return;
-      if (wakeLoop) return; wakeLoop = true;
+      if (wakeLoop) return; wakeLoop = true; wakeChip(true);
       rec = make(true);
       rec.onresult = e => {
         for (let i=e.resultIndex;i<e.results.length;i++){
-          if (!e.results[i].isFinal) continue;
           const t = e.results[i][0].transcript.trim(), low = t.toLowerCase();
           const w = wakeWords().find(w => low.includes(w));
           if (!w) continue;
+          if (!e.results[i].isFinal){
+            // heard the wake word mid-sentence: react fast, and start listening if nothing follows
+            if (!pendWake){ setMood('listening', 1200); pendWake = setTimeout(() => { pendWake = null; stopAll(); wake(); listenOnce(); }, 900); }
+            continue;
+          }
+          clearTimeout(pendWake); pendWake = null;
           const rest = t.slice(low.indexOf(w) + w.length).replace(/^[\s,،.!?]+/, '').trim();
           stopAll(); wake();
           if (rest.length > 1) Brain.handle(rest, 'voice'); else listenOnce();
@@ -495,7 +886,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
         }
       };
       rec.onerror = e => { if (e.error === 'not-allowed'){ S.wakeOn = false; sysMsg('Microphone blocked: wake word turned off.'); } };
-      rec.onend = () => { const was = wakeLoop; wakeLoop = false; if (was) setTimeout(startWake, 400); };
+      rec.onend = () => { const was = wakeLoop; wakeLoop = false; wakeChip(false); if (was) setTimeout(startWake, 300); };
       try { rec.start(); } catch(e){ wakeLoop = false; }
     }
     function resumeWake(){ if (S.wakeOn) setTimeout(startWake, 600); }
@@ -603,23 +994,354 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   })();
 
   // =====================================================================
+  // v3 MEMORY + PERSONALITY (saved only on this phone)
+  // =====================================================================
+  const Memory = (() => {
+    const KEY = 'bkr-mem1';
+    let M = { facts:[], qa:[], hist:[], last:0 };
+    try { M = { ...M, ...JSON.parse(localStorage.getItem(KEY)||'{}') }; } catch(e){}
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch(e){} };
+    const norm = s => String(s||'').toLowerCase().replace(/['’]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[^\p{L}\p{N}\s]/gu,' ').replace(/\s+/g,' ').trim();
+    const STOP = new Set(['the','a','an','is','are','was','what','who','how','do','does','you','your','i','me','my','to','of','in','on','and','it','can','please','bkr','baker',
+      'ايه','اي','هو','هي','انت','انتي','انا','يا','في','من','على','عن','ده','دي','بكر','هل','ممكن','لو','سمحت','قولي','قول','كام']);
+    const toks = s => norm(s).split(' ').filter(w => w.length > 1 && !STOP.has(w));
+    function sim(a, b){ const A = new Set(toks(a)), B = new Set(toks(b)); if (!A.size || !B.size) return 0; let n = 0; A.forEach(w => { if (B.has(w)) n++; }); return n / Math.max(A.size, B.size); }
+    function addQA(q, a){ if (!S.memOn || !q || !a) return; M.qa = M.qa.filter(x => norm(x.q) !== norm(q)); M.qa.push({ q:q.slice(0,200), a:a.slice(0,600), t:Date.now() }); if (M.qa.length > 300) M.qa.shift(); save(); }
+    function recall(q){ if (!S.memOn) return null; let best = null, bs = 0; for (const x of M.qa){ const s = sim(q, x.q); if (s > bs){ bs = s; best = x; } } return bs >= 0.6 ? best : null; }
+    function addFacts(list){ if (!S.memOn || !Array.isArray(list)) return; for (let f of list){ f = String(f||'').trim().slice(0,140); if (!f || M.facts.some(x => norm(x) === norm(f))) continue; M.facts.push(f); } while (M.facts.length > 40) M.facts.shift(); save(); }
+    function setHist(h){ if (!S.memOn) return; M.hist = h.slice(-16); M.last = Date.now(); save(); }
+    function hist(){ return S.memOn ? (M.hist||[]).slice() : []; }
+    function clear(){ M = { facts:[], qa:[], hist:[], last:0 }; save(); }
+    const PERSONA = {
+      playful: 'Personality: curious, playful and a little cheeky. You love robots, science, games and music, you get excited easily, you make small clean jokes and you are loyal to your owner. You have moods and you show them.',
+      calm: 'Personality: calm, polite and wise. You speak gently, encourage learning and keep things simple.',
+      funny: 'Personality: a comedian robot with light, clean, kid-friendly Egyptian humour. You tease playfully but are never rude.'
+    };
+    function prompt(){
+      let s = '\n' + (PERSONA[S.persona] || PERSONA.playful);
+      s += '\nYou have a real memory: earlier chats with this user are in the history, and you remember these facts.';
+      if (S.owner) s += '\nYour owner\'s name is ' + S.owner + '. Use the name now and then.';
+      if (S.memOn && M.facts.length) s += '\nFacts you remember about the user: ' + M.facts.slice(-20).join('; ') + '.';
+      s += '\nLocal date and time now: ' + new Date().toLocaleString() + '.';
+      return s;
+    }
+    return { addQA, recall, addFacts, setHist, hist, clear, prompt, facts: () => M.facts.slice(), count: () => M.qa.length, norm };
+  })();
+
+  // =====================================================================
+  // v3 GAMES: "let's play" / "يلا نلعب"
+  // =====================================================================
+  const Games = (() => {
+    let g = null, lastIn = 0;
+    const AD = '٠١٢٣٤٥٦٧٨٩';
+    const WN = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,eighteen:18,nineteen:19,twenty:20,
+      'واحد':1,'اتنين':2,'اثنين':2,'تلاته':3,'تلاتة':3,'ثلاثة':3,'اربعه':4,'اربعة':4,'أربعة':4,'خمسه':5,'خمسة':5,'سته':6,'ستة':6,'سبعه':7,'سبعة':7,'تمانيه':8,'تمانية':8,'ثمانية':8,'تسعه':9,'تسعة':9,'عشره':10,'عشرة':10,
+      'حداشر':11,'اتناشر':12,'تلتاشر':13,'تلاتاشر':13,'اربعتاشر':14,'خمستاشر':15,'ستاشر':16,'سبعتاشر':17,'تمنتاشر':18,'تسعتاشر':19,'عشرين':20};
+    function num(s){ s = s.replace(/[٠-٩]/g, d => AD.indexOf(d)); const m = /\d+/.exec(s); if (m) return +m[0]; for (const w of s.split(/\s+/)) if (WN[w] !== undefined) return WN[w]; return null; }
+    const RPS = { rock:['rock','stone','حجر','حجره','طوبه'], paper:['paper','ورقه','ورق'], scissors:['scissors','scissor','مقص'] };
+    const RPS_AR = { rock:'حجر', paper:'ورقة', scissors:'مقص' };
+    const RID = [
+      { en:'What has hands but cannot clap?', ar:'إيه الحاجة اللي ليها إيدين ومبتسقفش؟', a:['clock','watch','ساعه'], ea:'A clock!', aa:'الساعة!' },
+      { en:'What gets wetter the more it dries?', ar:'إيه اللي كل ما ينشّف يتبل أكتر؟', a:['towel','فوطه','بشكير'], ea:'A towel!', aa:'الفوطة!' },
+      { en:'What has keys but cannot open a door?', ar:'إيه اللي ليه مفاتيح ومبيفتحش أي باب؟', a:['piano','keyboard','بيانو','كيبورد','لوحه المفاتيح'], ea:'A piano, or a keyboard!', aa:'البيانو أو الكيبورد!' },
+      { en:'What has one eye but cannot see?', ar:'إيه اللي ليها عين واحدة ومبتشوفش؟', a:['needle','ابره','إبره'], ea:'A needle!', aa:'الإبرة!' },
+      { en:'What goes up but never comes down?', ar:'إيه اللي بيطلع ومبينزلش أبدًا؟', a:['age','سن','عمر','السن'], ea:'Your age!', aa:'السن!' },
+      { en:'What has legs but cannot walk?', ar:'إيه اللي ليه رجلين ومبيمشيش؟', a:['table','chair','ترابيزه','كرسي','طربيزه'], ea:'A table, or a chair!', aa:'الترابيزة أو الكرسي!' },
+      { en:'What runs but never walks?', ar:'إيه اللي بيجري ومبيمشيش؟', a:['water','river','nile','ميه','مايه','نهر','النيل'], ea:'Water, like a river!', aa:'المية، زي النيل!' },
+      { en:'What is my brain made of? Hint: you carry one in your pocket.', ar:'مخي أنا معمول من إيه؟ تلميح: إنت شايله في جيبك.', a:['phone','smartphone','mobile','موبايل','تليفون','فون'], ea:'A smartphone! That is my brain.', aa:'موبايل! ده مخي.' },
+    ];
+    const has = (t, list) => list.some(w => t.includes(w));
+    const STOPW = /\b(stop|exit|quit|enough|end the game|no more)\b|(خلاص|كفايه|كفاية|بطل|اقفل اللعبه|مش عايز العب|مش عايز ألعب)/;
+    const R = (reply, emotion, extra={}) => ({ reply, emotion, action:{type:'none',seconds:0}, source:'game', ...extra });
+    const L = (ar, en, a) => ar ? a : en;
+    function startRiddle(){ g.r = RID[Math.floor(Math.random()*RID.length)]; g.miss = 0; return g.ar ? g.r.ar : g.r.en; }
+    function begin(type, ar){
+      g = { type, ar, score:[0,0], tries:0 }; lastIn = Date.now();
+      if (type === 'menu') return R(L(ar, "Let's play! Pick one: guess the number, rock paper scissors, or riddles.", 'يلا نلعب! اختار: خمّن الرقم، حجر ورقة مقص، ولا فوازير؟'), 'excited');
+      if (type === 'guess'){ g.n = 1 + Math.floor(Math.random()*20); return R(L(ar, 'I picked a number from 1 to 20. Guess it!', 'اخترت رقم من 1 لـ 20. خمّنه!'), 'mischief'); }
+      if (type === 'rps') return R(L(ar, 'Rock, paper, scissors! Say your choice.', 'حجر ورقة مقص! قول اختيارك.'), 'ready');
+      return R(L(ar, 'Riddle time! ', 'وقت الفوازير! ') + startRiddle(), 'thinking');
+    }
+    function pick(t){ if (/(number|guess|رقم|خمن)/.test(t)) return 'guess'; if (/(rock|paper|scissor|حجر|ورق|مقص)/.test(t)) return 'rps'; if (/(riddle|puzzle|فزور|فوازير|لغز|الغاز)/.test(t)) return 'riddle'; return null; }
+    function match(t, ar){
+      if (/(rock paper scissors|حجر ورقه مقص|حجر ورقة مقص)/.test(t)) return begin('rps', ar);
+      if (/(guess the number|number game|خمن الرقم|خمّن الرقم|لعبه الرقم|لعبة الرقم)/.test(t)) return begin('guess', ar);
+      if (/(tell me a riddle|riddle time|riddles|فزوره|فزورة|فوازير|قولي لغز)/.test(t)) return begin('riddle', ar);
+      if (/\b(let'?s play|play a game|wanna play|want to play|game time)\b/.test(t) || /(يلا نلعب|تعالى نلعب|نلعب لعبه|نلعب لعبة|عايز العب|عايز ألعب|عاوز العب|عاوز ألعب|يلا لعب)/.test(t)) return begin('menu', ar);
+      return null;
+    }
+    function input(text){
+      if (!g) return null;
+      const t = Memory.norm(text), ar = g.ar; lastIn = Date.now();
+      if (STOPW.test(t)){ const s = g.score; g = null; return R(L(ar, 'Good game! That was fun.', 'لعبة حلوة! اتبسطت معاك.') + (s[0]+s[1] ? L(ar, ' Score: you '+s[0]+', me '+s[1]+'.', ' النتيجة: إنت '+s[0]+' وأنا '+s[1]+'.') : ''), 'proud'); }
+      if (g.type === 'menu'){ const p = pick(t); if (!p) return R(L(ar, 'Say: guess the number, rock paper scissors, or riddles.', 'قول: خمّن الرقم، حجر ورقة مقص، أو فوازير.'), 'curious'); return begin(p, ar); }
+      if (g.type === 'guess'){
+        const n = num(t); g.tries++;
+        if (n === null) return R(L(ar, 'Say a number from 1 to 20.', 'قول رقم من 1 لـ 20.'), 'confused');
+        if (n < g.n) return R(L(ar, n+'? Higher!', n+'؟ أكبر من كده!'), 'excited');
+        if (n > g.n) return R(L(ar, n+'? Lower!', n+'؟ أصغر من كده!'), 'mischief');
+        const tr = g.tries; g = null;
+        return R(L(ar, 'Yes! It was '+n+'. You got it in '+tr+' tries! Say "let\'s play" to play again.', 'صح! كان '+n+'. عرفته في '+tr+' محاولات! قول "يلا نلعب" لو عايز تاني.'), 'party');
+      }
+      if (g.type === 'rps'){
+        const me = ['rock','paper','scissors'][Math.floor(Math.random()*3)];
+        const you = Object.keys(RPS).find(k => has(t, RPS[k]));
+        if (!you) return R(L(ar, 'Say rock, paper or scissors.', 'قول حجر، ورقة، أو مقص.'), 'confused');
+        const win = {rock:'scissors', paper:'rock', scissors:'paper'};
+        const meS = ar ? RPS_AR[me] : me;
+        if (me === you) return R(L(ar, 'I chose '+meS+' too. Draw! Again?', 'وأنا كمان '+meS+'. تعادل! تاني؟'), 'surprised');
+        if (win[you] === me){ g.score[0]++; return R(L(ar, 'I chose '+meS+'. You win this one! Again?', 'أنا اخترت '+meS+'. إنت كسبت المرة دي! تاني؟'), 'lose'); }
+        g.score[1]++; return R(L(ar, 'I chose '+meS+'. I win! Again?', 'أنا اخترت '+meS+'. أنا كسبت! تاني؟'), 'win');
+      }
+      if (g.type === 'riddle'){
+        const r = g.r, give = /(give up|i don'?t know|tell me|مش عارف|معرفش|استسلم|قول الاجابه|قول الإجابة)/.test(t);
+        if (has(t, r.a.map(Memory.norm))){ g.score[0]++; return R(L(ar, 'Correct! '+r.ea+' Next one: ', 'صح! '+r.aa+' اللي بعدها: ') + startRiddle(), 'party'); }
+        g.miss++;
+        if (give || g.miss >= 2){ g.score[1]++; return R(L(ar, 'The answer is: '+r.ea+' Next one: ', 'الإجابة: '+r.aa+' اللي بعدها: ') + startRiddle(), 'smug'); }
+        return R(L(ar, 'Not quite. Try again!', 'لأ، حاول تاني!'), 'mischief');
+      }
+      return null;
+    }
+    return { match, input, begin, end(){ g = null; }, get active(){ if (g && Date.now() - lastIn > 120000) g = null; return !!g; } };
+  })();
+
+  // =====================================================================
+  // v3 MUSIC: songs saved on this phone (IndexedDB), dance to the beat
+  // =====================================================================
+  const Music = (() => {
+    let db = null, list = [], audio = null, srcNode = null, an = null, data = null, playing = false, beat = 0, avg = 0, lastBeat = 0, dancing = false, step = 0, url = null;
+    function open(){ return db ? Promise.resolve(db) : new Promise((res, rej) => { const r = indexedDB.open('bkr-music', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath:'id' }); r.onsuccess = () => { db = r.result; res(db); }; r.onerror = () => rej(r.error); }); }
+    async function tx(mode, fn){ const d = await open(); return new Promise((res, rej) => { const t = d.transaction('songs', mode), st = t.objectStore('songs'); const out = fn(st); t.oncomplete = () => res(out && out.result); t.onerror = () => rej(t.error); }); }
+    async function load(){ try { const all = await tx('readonly', st => st.getAll()); list = (all||[]).map(s => ({ id:s.id, name:s.name })); } catch(e){ list = []; } renderSongs(); return list; }
+    async function add(files){
+      for (const f of files){ const name = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g,' ').trim(); await tx('readwrite', st => st.put({ id: Date.now()+'-'+Math.random().toString(36).slice(2,7), name, blob:f, type:f.type })); }
+      return load();
+    }
+    async function remove(id){ await tx('readwrite', st => st.delete(id)); return load(); }
+    async function get(id){ return await tx('readonly', st => st.get(id)); }
+    function find(q){
+      const qn = Memory.norm(q); if (!qn) return null;
+      let best = null, bs = 0;
+      for (const s of list){ const sn = Memory.norm(s.name); let sc = 0; if (sn.includes(qn) || qn.includes(sn)) sc = 1; else { const A = qn.split(' '), B = new Set(sn.split(' ')); sc = A.filter(w => w.length > 1 && B.has(w)).length / A.length; } if (sc > bs){ bs = sc; best = s; } }
+      return bs >= 0.5 ? best : null;
+    }
+    function frame(){
+      if (!playing) return;
+      if (an){ an.getByteFrequencyData(data); let e = 0; for (let i=1;i<10;i++) e += data[i]; e /= 9; avg = avg*0.95 + e*0.05; const now = performance.now();
+        if (e > avg*1.25 && e > 60 && now - lastBeat > 280){ lastBeat = now; beat = 1; onBeat(); } }
+      beat *= 0.86;
+      requestAnimationFrame(frame);
+    }
+    function onBeat(){
+      if (!dancing || !S.danceMotors || Body.state !== 'on') return;
+      step++; const sp = Math.min(S.speed, 45);
+      if (step % 2) { Body.send('A150,30'); } else { Body.send('A30,150'); }
+      if (step % 4 === 0){ Body.send((step % 8 ? 'L' : 'R') + sp); setTimeout(() => Body.send('S'), 160); }
+    }
+    async function play(song, dance){
+      stop(true);
+      const rec = await get(song.id); if (!rec){ sysMsg('That song is missing. Add it again in Settings.'); return; }
+      url = URL.createObjectURL(rec.blob); audio = new Audio(url); audio.loop = false;
+      try { if (AC){ if (AC.state === 'suspended') await AC.resume(); srcNode = AC.createMediaElementSource(audio); an = AC.createAnalyser(); an.fftSize = 256; data = new Uint8Array(an.frequencyBinCount); srcNode.connect(an); an.connect(AC.destination); } } catch(e){ an = null; }
+      audio.onended = () => stop();
+      playing = true; dancing = !!dance; step = 0; wake();
+      setMood(dance ? 'dance' : 'music');
+      try { await audio.play(); } catch(e){ playing = false; sysMsg('Could not play the song: '+e.message); setMood('sad', 1500); return; }
+      sysMsg((dance ? 'Dancing to: ' : 'Playing: ') + song.name + ' · say "stop music" or tap the face', 5000);
+      requestAnimationFrame(frame);
+    }
+    function stop(quiet){
+      const was = playing; playing = false; dancing = false; beat = 0;
+      try { audio && audio.pause(); } catch(e){} try { srcNode && srcNode.disconnect(); } catch(e){}
+      if (url) URL.revokeObjectURL(url); audio = null; srcNode = null; an = null; url = null;
+      if (was){ if (S.danceMotors && Body.state === 'on'){ Body.send('S'); Body.send('A20,20'); } if (!quiet){ setMood('neutral'); } }
+    }
+    function duck(on){ if (audio) audio.volume = on ? 0.15 : 1; }
+    function match(t, ar, text){
+      const R = (reply, emotion, extra={}) => ({ reply, emotion, action:{type:'none',seconds:0}, ...extra });
+      if (/\b(stop|pause|turn off) (the )?(music|song)\b|\bmusic off\b/.test(t) || /(وقف|اقفل|بطل|اطفي) (ال)?(اغنيه|أغنيه|اغنية|أغنية|مزيكا|موسيقى|موسيقي|غنا)/.test(t)){
+        stop(); return R(L2('Okay, music off.', 'تمام، قفلت المزيكا.', ar), 'content');
+      }
+      let m = /\b(?:let'?s )?dance(?: to| with)?(.*)$/.exec(t) || /(?:ارقصلي|يلا نرقص|نرقص|ارقص)(?: على| ع)?\s*(.*)$/.exec(t);
+      let dance = !!m;
+      if (!m) m = /^(?:bkr |baker )?(?:play|put on) (?!a game|games?\b)(.+)$/.exec(t) || /(?:شغللي|شغلي|شغّل|شغل|حطلي) (?!(?:ال)?(?:وضع|موتور|عربيه|العربيه))(.+)$/.exec(t);
+      if (!m) return null;
+      const q = (m[1]||'').replace(/\b(the|a|some|song|music|please|for me)\b/g,' ').replace(/(اغنيه|أغنيه|اغنية|أغنية|الاغنيه|الأغنية|مزيكا|موسيقى|لو سمحت|ليا|لي)(?=\s|$)/g,' ').replace(/\s+/g,' ').trim();
+      if (!list.length){
+        if (dance) return R(L2("I don't have songs yet, but I can still dance! Add songs in Settings, Songs.", 'لسه معنديش أغاني، بس هرقص برضه! ضيف أغاني من الإعدادات.', ar), 'dance', { hold:6000 });
+        return R(L2("I don't have any songs yet. Add songs from your phone in Settings, Songs.", 'لسه معنديش أغاني. ضيف أغاني من موبايلك في الإعدادات.', ar), 'sad');
+      }
+      const song = q ? find(q) : list[Math.floor(Math.random()*list.length)];
+      if (!song) return R(L2("I can't find "+q+". My songs: "+list.slice(0,5).map(s=>s.name).join(', ')+'.', 'مش لاقي '+q+'. الأغاني اللي عندي: '+list.slice(0,5).map(s=>s.name).join('، ')+'.', ar), 'confused');
+      return R(L2((dance ? "Let's dance! " : 'Playing ') + song.name + '!', (dance ? 'يلا نرقص! ' : 'هشغّل ') + song.name + '!', ar), dance ? 'dance' : 'music', { hold:-1, after: () => play(song, dance) });
+    }
+    return { load, add, remove, play, stop, duck, match, list: () => list.slice(), get playing(){ return playing; }, get beat(){ return beat; } };
+  })();
+
+  // =====================================================================
+  // v3 ALARMS & REMINDERS (ring only while the app is open)
+  // =====================================================================
+  const Alarms = (() => {
+    const KEY = 'bkr-alarms1'; let A = [];
+    try { A = JSON.parse(localStorage.getItem(KEY)||'[]'); } catch(e){}
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(A)); } catch(e){} renderAlarms(); };
+    let ringing = null, ringTimer = null, ringStop = null;
+    const UNIT = { second:1, sec:1, seconds:1, secs:1, minute:60, min:60, minutes:60, mins:60, hour:3600, hours:3600, 'ثانيه':1, 'ثانية':1, 'ثواني':1, 'دقيقه':60, 'دقيقة':60, 'دقايق':60, 'دقائق':60, 'ساعه':3600, 'ساعة':3600, 'ساعات':3600 };
+    const fmt = ms => new Date(ms).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    function addAt(at, label, ar){ A.push({ id: Date.now(), at, label, ar }); A.sort((a,b) => a.at - b.at); save(); }
+    function match(t, ar, raw){
+      const R = (reply, emotion) => ({ reply, emotion, action:{type:'none',seconds:0} });
+      const rt = String(raw||t).toLowerCase().replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      if (/\b(cancel|delete|clear|stop) (all )?(the )?(alarms?|reminders?|timers?)\b/.test(t) || /(الغي|إلغي|امسح|شيل) (كل )?(المنبه|المنبهات|التذكير|التايمر)/.test(t)){ A = []; save(); stopRing(); return R(L2('All alarms cancelled.', 'لغيت كل المنبهات.', ar), 'content'); }
+      const tt = t.replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+      const isAsk = /\b(remind me|timer|alarm|wake me)\b/.test(tt) || /(فكرني|فكّرني|نبهني|منبه|تايمر|صحيني|صحّيني)/.test(tt);
+      if (!isAsk) return null;
+      const lab = (/\bto (.+)$/.exec(tt) || /(?:عشان|علشان) (.+)$/.exec(tt) || [])[1] || '';
+      // "in 5 minutes" / "بعد 5 دقايق" / "بعد ساعة" / "بعد ربع ساعة" / "بعد نص ساعة"
+      let m = /\b(?:in|for) (\d+|an?|one) ?(seconds?|secs?|minutes?|mins?|hours?)\b/.exec(tt);
+      let sec = null;
+      if (m) sec = (/^\d+$/.test(m[1]) ? +m[1] : 1) * UNIT[m[2]];
+      if (sec === null){ m = /بعد (\d+)? ?(ثانيه|ثانية|ثواني|دقيقه|دقيقة|دقايق|دقائق|ساعه|ساعة|ساعات)/.exec(tt); if (m) sec = (m[1] ? +m[1] : 1) * UNIT[m[2]]; }
+      if (sec === null){ if (/بعد ربع ساعه|بعد ربع ساعة/.test(tt)) sec = 900; else if (/بعد نص ساعه|بعد نص ساعة|بعد نصف ساعة/.test(tt)) sec = 1800; }
+      if (sec !== null && sec > 0){ addAt(Date.now() + sec*1000, lab, ar); const human = sec < 60 ? sec + L2(' seconds',' ثانية',ar) : sec < 3600 ? Math.round(sec/60) + L2(' minutes', Math.round(sec/60) <= 10 ? ' دقايق' : ' دقيقة', ar) : Math.round(sec/360)/10 + L2(' hours',' ساعة',ar);
+        return R(L2('Okay! I will ring in '+human+'.', 'تمام! هنبهك بعد '+human+'.', ar), 'focused'); }
+      // "at 7:30" / "at 7 pm" / "الساعة 7 ونص"
+      m = /\bat (\d{1,2})(?:[:. ](\d{2}))? ?(am|pm|a\.m\.|p\.m\.|a m|p m)?/.exec(rt) || /الساع[هة] (\d{1,2})(?:[:. ](\d{2}))?/.exec(rt);
+      if (m){
+        let h = +m[1], mi = m[2] ? +m[2] : 0;
+        if (/ونص/.test(tt)) mi = 30; else if (/وربع/.test(tt)) mi = 15; else if (/الا ربع|إلا ربع/.test(tt)){ mi = 45; h = (h+23)%24; }
+        const pm = /p\.? ?m/.test(m[3]||'') || /(بليل|بالليل|مساء|المسا|العصر|بعد الضهر|بعد الظهر)/.test(tt), am = /a\.? ?m/.test(m[3]||'') || /(الصبح|صباحا|صباحًا)/.test(tt);
+        if (pm && h < 12) h += 12; if (am && h === 12) h = 0;
+        const d = new Date(); d.setHours(h, mi, 0, 0);
+        if (d.getTime() <= Date.now()){ if (!am && !pm && h < 12){ d.setHours(h+12); } if (d.getTime() <= Date.now()) d.setDate(d.getDate()+1); }
+        addAt(d.getTime(), lab, ar);
+        return R(L2('Alarm set for '+fmt(d.getTime())+'.', 'ظبطت المنبه الساعة '+fmt(d.getTime())+'.', ar), 'focused');
+      }
+      return R(L2('When should I ring? Say for example: remind me in 10 minutes, or wake me at 7.', 'أنبهك إمتى؟ قول مثلًا: فكرني بعد 10 دقايق، أو صحيني الساعة 7.', ar), 'confused');
+    }
+    function ring(a){
+      ringing = a; wake(); Life.poke(); Music.stop(true);
+      setMood('alarm');
+      const line = a.label ? (a.ar ? 'تذكير: '+a.label : 'Reminder: '+a.label) : (a.ar ? 'صحيت؟ ده المنبه!' : "Wake up! It's time!");
+      say(null, line); sysMsg(a.ar ? 'المس الوش عشان توقف المنبه' : 'Tap the face to stop the alarm', 8000);
+      clearInterval(ringTimer); let n = 0;
+      ringTimer = setInterval(() => { n++; chirp('surprised'); setTimeout(()=>chirp('wake'), 300); if (n % 6 === 1 && !Brain.busy) Voice.speak(line); if (n > 50) stopRing(); }, 1300);
+    }
+    function stopRing(){ if (!ringing) return; ringing = null; clearInterval(ringTimer); Voice.stop(); setMood('neutral'); cap.innerHTML = ''; }
+    setInterval(() => { const now = Date.now(); const due = A.filter(a => a.at <= now); if (!due.length) return; A = A.filter(a => a.at > now); save(); if (!ringing) ring(due[0]); }, 1000);
+    function remove(id){ A = A.filter(a => a.id !== id); save(); }
+    return { match, stopRing, remove, list: () => A.slice(), fmt, get ringing(){ return !!ringing; } };
+  })();
+
+  // =====================================================================
+  // v3 LIFE: idle moods (like LOOI), phone status moods, talking on his own
+  // =====================================================================
+  const Life = (() => {
+    let nextIdle = performance.now() + 20000, nextTalk = performance.now() + 120000;
+    const IDLE = ['bored','curious','music','yawn','eyeroll','content','smug','suspicious','idea','peek','silly','sing','hungry','thirsty','wink','proud','gaming','research'];
+    let lastPick = '';
+    function poke(){ const n = performance.now(); nextIdle = n + 20000 + Math.random()*15000; nextTalk = Math.max(nextTalk, n + 90000); }
+    function tick(t){
+      if (mode !== 'idle' || asleep || Brain.busy || Music.playing || Alarms.ringing || Games.active || Ears.active) return;
+      if (S.idleLife && mood === 'neutral' && t > nextIdle && t - lastTouch > 8000){
+        let k; do { k = IDLE[Math.floor(Math.random()*IDLE.length)]; } while (k === lastPick);
+        lastPick = k; setMood(k, 5000 + Math.random()*4000); nextIdle = t + 15000 + Math.random()*25000;
+      }
+      if (S.chatty && t > nextTalk && t - lastTouch > 25000 && mood !== 'study'){ nextTalk = t + 150000 + Math.random()*150000; Brain.speakOwn(); }
+    }
+    // phone status → expressions
+    try {
+      navigator.getBattery && navigator.getBattery().then(b => {
+        b.addEventListener('chargingchange', () => { if (!S.idleLife) return; if (b.charging){ setMood('charging', 3500); chirp('happy'); } });
+        b.addEventListener('levelchange', () => { if (S.idleLife && !b.charging && b.level <= 0.15 && mode === 'idle') setMood('lowbat', 4000); if (S.idleLife && b.charging && b.level >= 0.99) setMood('fullbat', 3000); });
+      });
+    } catch(e){}
+    addEventListener('offline', () => { if (S.idleLife && mode === 'idle') setMood('nonet', 4000); });
+    addEventListener('online', () => { if (S.idleLife && mode === 'idle') setMood('connecting', 2000); });
+    return { tick, poke };
+  })();
+
+  // =====================================================================
+  // v3 FOLLOW ME: turn the robot body toward the person (camera + face detection)
+  // =====================================================================
+  const Detect = (() => {
+    let p = null;
+    function get(allowModel){
+      if ('FaceDetector' in window){ try { const fd = new window.FaceDetector({ fastMode:true, maxDetectedFaces:1 }); return Promise.resolve(async v => { const f = await fd.detect(v); return f && f[0] ? f[0].boundingBox : null; }); } catch(e){} }
+      if (!allowModel) return Promise.resolve(null);
+      if (!p) p = (async () => {
+        const V = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+        const vis = await import(V + '/vision_bundle.mjs');
+        const fs = await vis.FilesetResolver.forVisionTasks(V + '/wasm');
+        const det = await vis.FaceDetector.createFromOptions(fs, { baseOptions:{ modelAssetPath:'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite' }, runningMode:'VIDEO', minDetectionConfidence:0.5 });
+        return v => { const r = det.detectForVideo(v, performance.now()); const d = r && r.detections && r.detections[0]; if (!d) return null; const b = d.boundingBox; return { x:b.originX, y:b.originY, width:b.width, height:b.height }; };
+      })().catch(e => { p = null; logR('face model failed: '+e.message); return null; });
+      return p;
+    }
+    return { get };
+  })();
+  const Follow = (() => {
+    let lastSeen = 0, lastCmd = 0, turning = false, stopT = null;
+    function halt(){ clearTimeout(stopT); if (turning){ Body.send('S'); turning = false; } }
+    function onFace(nx){
+      lastSeen = performance.now();
+      if (!S.follow || Body.state !== 'on' || Body.mode === 'AUTO') return;
+      let d = S.followSwap ? -nx : nx;
+      if (Math.abs(d) < 0.22){ halt(); return; }
+      const now = performance.now(); if (now - lastCmd < 260) return; lastCmd = now;
+      Body.send((d > 0 ? 'R' : 'L') + S.followSpd); turning = true;
+      clearTimeout(stopT); stopT = setTimeout(() => { Body.send('S'); turning = false; }, 120 + Math.min(150, Math.abs(d)*180));
+    }
+    function onLost(){ if (turning && performance.now() - lastSeen > 400) halt(); }
+    function set(v){ S.follow = !!v; saveS(); const el = $('follow'); if (el) el.checked = S.follow; if (!v) halt(); Cam.ensureForTracking(); }
+    return { onFace, onLost, set, halt };
+  })();
+
+  // shared extra voice commands (memory, study, games, music, alarms, follow)
+  const L2 = (en, ar, isArabic) => isArabic ? ar : en;
+  const Extras = { local(text){
+    const t = Memory.norm(text).replace(/\s+/g,' '), ar = isAr(text);
+    const R = (reply, emotion, extra={}) => ({ reply, emotion, action:{type:'none',seconds:0}, ...extra });
+    if (/what'?s my name|what is my name|do you know my name|who am i/.test(t) || /(اسمي ايه|اسمي اي|انت عارف اسمي|فاكر اسمي|انا مين)/.test(t))
+      return R(S.owner ? L2('You are '+S.owner+', of course!', 'إنت '+S.owner+' طبعًا!', ar) : L2("I don't know your name yet. Say: my name is …", 'لسه معرفش اسمك. قولّي: اسمي …', ar), S.owner ? 'proud' : 'confused');
+    let m = /\bmy name is ([\p{L} ]{2,30})/u.exec(text.toLowerCase()) || /(?:^|\s)(?:اسمي|انا اسمي|أنا اسمي) ([\p{L} ]{2,30})/u.exec(text);
+    if (m){ const name = m[1].trim().split(/\s+/).slice(0,1).map(w => w[0].toUpperCase() + w.slice(1)).join(' '); S.owner = name; saveS(); return R(L2('Nice to meet you, '+name+'! I will remember your name.', 'اتشرفت بيك يا '+name+'! هفتكر اسمك.', ar), 'joy'); }
+    if (/what do you remember|what do you know about me/.test(t) || /(فاكر ايه|فاكر اي|تعرف ايه عني|تعرف ايه عنى)/.test(t)){
+      const f = Memory.facts(); if (S.owner) f.unshift(L2('your name is '+S.owner, 'اسمك '+S.owner, ar)); return R(f.length ? L2('I remember: ', 'فاكر إن: ', ar) + f.slice(-4).join('. ') : L2("My memory about you is still empty. Tell me about yourself!", 'ذاكرتي عنك لسه فاضية. احكيلي عن نفسك!', ar), f.length ? 'thinking' : 'curious'); }
+    if (/forget everything|clear your memory|delete your memory/.test(t) || /(انسي كل حاجه|انسى كل حاجه|امسح ذاكرتك)/.test(t)){ Memory.clear(); return R(L2('Done. I forgot everything.', 'خلاص، نسيت كل حاجة.', ar), 'dizzy'); }
+    if (/\b(let'?s study|study time|focus mode|homework time|time to study)\b|^focus$/.test(t) || /(ركز يا بطل|ركز|هنذاكر|يلا نذاكر|وقت المذاكره|نذاكر)/.test(t))
+      return R(L2("Study time! I'm focused with you.", 'يلا بينا! أنا مركز معاك.', ar), 'study', { hold:-1 });
+    if (/\b(let'?s research|search mode)\b/.test(t) || /(يلا نبحث|وضع البحث)/.test(t)) return R(L2('Research mode on!', 'وضع البحث اشتغل!', ar), 'research', { hold:-1 });
+    const g = Games.match(t, ar); if (g) return g;
+    const mu = Music.match(t, ar, text); if (mu) return mu;
+    const al = Alarms.match(t, ar, text); if (al) return al;
+    if (/\b(follow me|track me|come with me)\b/.test(t) || /(تعالى ورايا|امشي ورايا|اتبعني|خليك ورايا|تابعني)/.test(t)){
+      if (Body.state !== 'on') return R(L2('Connect my body first, then I can follow you.', 'وصّل جسمي الأول، وبعدين أقدر أتابعك.', ar), 'sad');
+      Follow.set(true); return R(L2("Okay, I'll turn to follow you.", 'ماشي، هلف ورايا ناحيتك.', ar), 'focused'); }
+    if (/\b(stop following|don'?t follow)\b/.test(t) || /(بطل تتابعني|متتابعنيش|متجيش ورايا|خلاص متابعه)/.test(t)){ Follow.set(false); return R(L2('Okay, I stopped following.', 'تمام، وقفت المتابعة.', ar), 'neutral'); }
+    return null;
+  } };
+
+  // =====================================================================
   // BRAIN: built-in answers + Gemini / OpenAI, returns {reply, emotion, action}
   // =====================================================================
   const Brain = (() => {
-    const history = [];       // {role:'user'|'assistant', text}
+    const history = Memory.hist();       // {role:'user'|'assistant', text} · v3: remembered across visits
     const INTRO_EN = "Hi! I'm BKR, a low-cost robot that turns any smartphone into a robot's brain. My phone is my face, my ears and my eyes, and an ESP32 drives my wheels and arms. Mohamed built me for ISEF to give old phones a second life.";
     const INTRO_AR = 'أهلًا! أنا بكر، روبوت رخيص بيحوّل أي موبايل لعقل روبوت. الموبايل هو وشي وودني وعنيا، والـ ESP32 بيحرّك عجلي ودراعاتي. محمد عملني لمسابقة آيسف علشان الموبايلات القديمة تعيش تاني.';
     const NO_AI_EN = "My AI brain isn't connected yet. Add a Gemini or OpenAI key in my settings, and I'll be able to answer anything.";
     const NO_AI_AR = 'عقلي الذكي لسه مش متوصل. حط مفتاح Gemini أو OpenAI في الإعدادات وهقدر أرد على أي سؤال.';
+    const AI_MOODS = MOODS.filter(k => !['restart','glitch','error','loading','scanning','connecting','nonet','lowbat','charging','fullbat','broken','alarm','listening','sneeze'].includes(k));
     const SYSTEM = [
       'You are BKR (بكر), a small friendly robot built by an Egyptian student, Mohamed, for the ISEF science fair in Assiut, Egypt.',
       'Your body: any smartphone is your brain and face (screen = eyes, microphone = ears, camera = eyes), on a 4-wheel ESP32 body with two arms and an ultrasonic distance sensor on a turning servo.',
       'You cannot measure temperature, heart rate or anything else yet; never pretend to. You can move, wave, raise arms and avoid obstacles.',
       'Reply in the SAME language the user used. If the user speaks Arabic, answer in friendly Egyptian Arabic (عامية مصرية).',
       'Keep replies short: at most 2 sentences, simple words, kid-friendly, warm and a little playful.',
-      'Return ONLY a JSON object: {"reply": string, "emotion": one of ["neutral","happy","sad","angry","surprised","sleepy","thinking","love"], "action": {"type": one of ["none","forward","back","left","right","stop","wave","arms_up","arms_down","auto_on","auto_off"], "seconds": number 0-5}}.',
+      'Return ONLY a JSON object: {"reply": string, "emotion": one of '+JSON.stringify(AI_MOODS)+', "remember": array of 0-3 short facts about the user worth remembering later (their name, likes, school, birthday), or [], "action": {"type": one of ["none","forward","back","left","right","stop","wave","arms_up","arms_down","auto_on","auto_off"], "seconds": number 0-5}}.',
       'Only use a movement action when the user clearly asks you to move. Otherwise use {"type":"none","seconds":0}.'
-    ].join('\n');
+    ].join('\n') + '\nPick the emotion that best fits your reply; use the richer ones (joy, laugh, proud, curious, shy, excited, study, thanks, sorry, hug, amazed…) when they fit.';
+    const sysText = () => SYSTEM + Memory.prompt();
 
     // built-in intents: work offline, no API key needed
     function local(text){
@@ -644,6 +1366,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
       if (/(hands|arms) down|put your (hands|arms) down/.test(t) || /نز[لّ]+ (ايدك|إيدك|ايديك|إيديك|دراعاتك|دراعك)/.test(t)) return R(ar ? 'نزلتهم.' : 'Arms down.', 'neutral', 'arms_down');
       if (/\bwave\b|say (hi|hello)/.test(t) || /سل[مّ] عل|شاور|^باي$/.test(t)) return R(ar ? 'أهلًا بيك!' : 'Hello there!', 'happy', 'wave');
       if (/go to sleep|sleep now/.test(t) || /^(نام|نام يا بكر)$/.test(t)) return { ...R(ar ? 'تصبح على خير.' : 'Good night.', 'sleepy'), sleep:true };
+      const ex = Extras.local(text); if (ex) return ex;
       return null;
     }
     function parseJSON(txt){
@@ -651,7 +1374,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
       let s = txt.trim().replace(/^```(json)?/i,'').replace(/```$/,'').trim();
       const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a >= 0 && b > a) s = s.slice(a, b+1);
       const j = JSON.parse(s);
-      return { reply: String(j.reply||'').slice(0, 600), emotion: MOODS.includes(j.emotion) ? j.emotion : 'neutral',
+      return { remember: Array.isArray(j.remember) ? j.remember.slice(0,5) : [], reply: String(j.reply||'').slice(0, 600), emotion: MOODS.includes(j.emotion) ? j.emotion : 'neutral',
                action: (j.action && typeof j.action === 'object') ? { type: String(j.action.type||'none'), seconds: Number(j.action.seconds)||0 } : {type:'none',seconds:0} };
     }
     function context(){ return '\n[Robot status: body '+(Body.state==='on'?'connected':'not connected')+(Body.dist>=0?', obstacle '+Body.dist+' cm ahead':'')+']'; }
@@ -662,14 +1385,14 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
       if (/2\.5-flash/.test(S.gModel)) gc.thinkingConfig = { thinkingBudget: 0 };   // faster replies on 2.5 Flash
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.gModel)+':generateContent', {
         method:'POST', headers:{'x-goog-api-key':S.gKey,'Content-Type':'application/json'},
-        body: JSON.stringify({ systemInstruction:{ parts:[{text:SYSTEM}] }, contents, generationConfig: gc }) });
+        body: JSON.stringify({ systemInstruction:{ parts:[{text:sysText()}] }, contents, generationConfig: gc }) });
       if (!r.ok) throw new Error('Gemini '+r.status+': '+(await r.text()).slice(0,200));
       const j = await r.json();
       const txt = (j?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('');
       return parseJSON(txt);
     }
     async function askOpenAI(text){
-      const messages = [{role:'system', content:SYSTEM}, ...history.slice(-8).map(h => ({role:h.role, content:h.text})), {role:'user', content: text + context()}];
+      const messages = [{role:'system', content:sysText()}, ...history.slice(-8).map(h => ({role:h.role, content:h.text})), {role:'user', content: text + context()}];
       const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST',
         headers:{'Authorization':'Bearer '+S.oKey,'Content-Type':'application/json'},
         body: JSON.stringify({ model:S.oModel, messages, response_format:{type:'json_object'} }) });
@@ -677,46 +1400,102 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
       const j = await r.json();
       return parseJSON(j?.choices?.[0]?.message?.content);
     }
+    let devSess = null;
+    async function askDevice(text){
+      const LM = window.LanguageModel || (window.ai && window.ai.languageModel);
+      if (!LM) throw new Error('on-device AI is not available in this browser');
+      if (!devSess) devSess = await LM.create({ initialPrompts:[{ role:'system', content: sysText() }] });
+      return parseJSON(await devSess.prompt(text + context()));
+    }
+    function fromMemory(text){ const m = Memory.recall(text); return m ? { reply:m.a, emotion:'proud', action:{type:'none'}, source:'memory' } : null; }
     async function think(text){
-      const loc = local(text); if (loc) return { ...loc, source:'built-in' };
+      const loc = local(text); if (loc) return { ...loc, source: loc.source || 'built-in' };
       const ar = isAr(text);
-      const prov = S.prov === 'openai' ? (S.oKey ? 'openai' : (S.gKey ? 'gemini' : null)) : S.prov === 'gemini' ? (S.gKey ? 'gemini' : (S.oKey ? 'openai' : null)) : null;
-      if (!prov) return { reply: ar ? NO_AI_AR : NO_AI_EN, emotion:'sad', action:{type:'none'}, source:'built-in' };
-      if (!navigator.onLine) return { reply: ar ? 'مفيش نت دلوقتي، فمش هقدر أفكر. بس أقدر أتحرك وأعرّف نفسي.' : "There's no internet, so I can't think right now. I can still move and introduce myself.", emotion:'sad', action:{type:'none'}, source:'built-in' };
-      const res = prov === 'openai' ? await askOpenAI(text) : await askGemini(text);
+      const prov = S.prov === 'device' ? 'device' : S.prov === 'openai' ? (S.oKey ? 'openai' : (S.gKey ? 'gemini' : null)) : S.prov === 'gemini' ? (S.gKey ? 'gemini' : (S.oKey ? 'openai' : null)) : null;
+      if (!prov) return fromMemory(text) || { reply: ar ? NO_AI_AR : NO_AI_EN, emotion:'sad', action:{type:'none'}, source:'built-in' };
+      if (prov !== 'device' && !navigator.onLine) return fromMemory(text) || { reply: ar ? 'مفيش نت دلوقتي، ومش فاكر إجابة للسؤال ده. بس أقدر أتحرك وألعب معاك.' : "There's no internet right now, and I don't remember an answer to that. I can still move and play with you.", emotion:'nonet', action:{type:'none'}, source:'built-in' };
+      const res = prov === 'device' ? await askDevice(text) : prov === 'openai' ? await askOpenAI(text) : await askGemini(text);
       return { ...res, source: prov };
     }
     let busy = false;
     async function handle(text, from){
       if (busy) return; busy = true;
-      Ears.stopAll(); Voice.stop(); wake();
+      Ears.stopAll(); Voice.stop(); wake(); Life.poke(); Music.duck(true);
       setMode('thinking'); setMood('thinking'); say(text, null);
       Remote.send({ t:'heard', text, from });
-      let res;
-      try { res = await think(text); }
+      let res = null;
+      try { if (Games.active) res = Games.input(text); if (!res) res = await think(text); }
       catch(e){ console.warn(e); logR('AI error: '+e.message);
-        res = { reply: isAr(text) ? 'آسف، معرفتش أوصل لعقلي دلوقتي.' : "Sorry, I couldn't reach my brain right now.", emotion:'sad', action:{type:'none'}, source:'error', err:e.message }; }
-      if (res.reply){ history.push({role:'user', text}); history.push({role:'assistant', text:res.reply}); while (history.length > 16) history.shift(); }
+        res = fromMemory(text) || { reply: isAr(text) ? 'آسف، معرفتش أوصل لعقلي دلوقتي.' : "Sorry, I couldn't reach my brain right now.", emotion:'sad', action:{type:'none'}, source:'error', err:e.message }; }
+      if (res.reply){ history.push({role:'user', text}); history.push({role:'assistant', text:res.reply}); while (history.length > 16) history.shift(); Memory.setHist(history); }
+      if (['gemini','openai','device'].includes(res.source)) Memory.addQA(text, res.reply);
+      if (res.remember && res.remember.length) Memory.addFacts(res.remember);
       setMode('speaking'); setMood(res.emotion || 'neutral'); say(text, res.reply);
       Remote.send({ t:'reply', text:res.reply, emotion:res.emotion, action:res.action && res.action.type, source:res.source });
       if (res.err) note('AI error: '+res.err.slice(0,140));
       Body.action(res.action);
       await Voice.speak(res.reply);
-      setMode('idle'); setMood(res.emotion === 'sleepy' ? 'sleepy' : 'neutral'); chirp('done');
+      setMode('idle'); Music.duck(false);
+      // new expressions stay a few seconds after he speaks; "hold:-1" keeps one (study, music…) until something else happens
+      const em = res.emotion || 'neutral', isOld = EX[em] && EX[em].old;
+      if (em === 'sleepy') setMood('sleepy');
+      else if (res.hold === -1) setMood(em);
+      else if (res.hold) setMood(em, res.hold);
+      else if (!isOld && em !== 'neutral') setMood(em, 4000);
+      else setMood('neutral');
+      chirp('done');
       if (res.sleep){ asleep = true; }
       busy = false;
       capTimer = setTimeout(()=>{ if (mode==='idle') cap.innerHTML=''; }, 6000);
-      Ears.resumeWake();
+      if (res.after){ try { res.after(); } catch(e){ console.warn(e); } }
+      if (Games.active) setTimeout(() => { if (mode === 'idle' && !busy && Games.active) Ears.listenOnce(); }, 500);
+      else Ears.resumeWake();
       return res;
+    }
+    // v3: BKR starts talking on his own (Settings → "Talks on his own")
+    const OWN = [
+      ['Want to play a game? Say: let\'s play!', 'تحب نلعب؟ قول: يلا نلعب!', 'excited'],
+      ['Did you drink water today?', 'شربت مية النهارده؟', 'thirsty'],
+      ['Fun fact: an octopus has three hearts!', 'معلومة: الأخطبوط عنده تلات قلوب!', 'amazed'],
+      ['I\'m a bit bored… tell me something!', 'أنا زهقت شوية… احكيلي حاجة!', 'bored'],
+      ['Want me to dance? Say: dance!', 'تحب أرقص؟ قول: ارقص!', 'dance'],
+      ['Shall we study together? Say: let\'s study.', 'نذاكر سوا؟ قول: يلا نذاكر.', 'study'],
+      ['Fun fact: honey never goes bad!', 'معلومة: العسل عمره ما بيبوظ!', 'idea'],
+      ['I like being your robot!', 'أنا مبسوط إني الروبوت بتاعك!', 'love'],
+    ];
+    let ownI = Math.floor(Math.random()*OWN.length);
+    async function speakOwn(){
+      if (busy || mode !== 'idle') return;
+      const ar = S.hear === 'ar-EG';
+      let line = null, emo = 'happy';
+      const prov = S.prov === 'gemini' && S.gKey ? 'gemini' : S.prov === 'openai' && S.oKey ? 'openai' : null;
+      if (prov && navigator.onLine){
+        busy = true;
+        try {
+          const ask = '[No user message. You have been quiet for a while. Say ONE short friendly thing on your own, in ' + (ar ? 'Egyptian Arabic' : 'English') + ': a suggestion, a fun fact, a question about their day, or something based on what you remember about them. Do not repeat earlier lines. Do not move.]';
+          const r = prov === 'openai' ? await askOpenAI(ask) : await askGemini(ask);
+          line = r.reply; emo = r.emotion;
+        } catch(e){ logR('own talk failed: '+e.message); }
+        busy = false;
+      }
+      if (!line){ const o = OWN[ownI++ % OWN.length]; line = ar ? o[1] : o[0]; emo = o[2]; }
+      if (busy || mode !== 'idle') return;
+      busy = true;
+      setMode('speaking'); setMood(emo); say(null, line);
+      await Voice.speak(line);
+      setMode('idle'); setMood(emo, 3000); busy = false;
+      capTimer = setTimeout(()=>{ if (mode==='idle') cap.innerHTML=''; }, 5000);
+      Ears.resumeWake();
     }
     async function testAI(){
       const prov = S.prov;
       if (prov === 'none') return 'Provider is "None": only built-in answers.';
+      if (prov === 'device'){ const t0 = performance.now(); const r = await askDevice('Say hello in one short sentence.'); return 'On-device OK in '+Math.round(performance.now()-t0)+' ms: "'+r.reply+'"'; }
       const t0 = performance.now();
       const r = prov === 'openai' ? await askOpenAI('Say hello in one short sentence.') : await askGemini('Say hello in one short sentence.');
       return 'OK in '+Math.round(performance.now()-t0)+' ms: "'+r.reply+'" ('+r.emotion+')';
     }
-    return { handle, testAI, local, get busy(){ return busy; } };
+    return { handle, testAI, local, speakOwn, get busy(){ return busy; } };
   })();
 
   // =====================================================================
@@ -735,17 +1514,27 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
     function stop(){ clearInterval(timer); timer = null; if (stream) stream.getTracks().forEach(t=>t.stop()); stream = null; v.srcObject = null; }
     async function flip(){ facing = facing === 'user' ? 'environment' : 'user'; const had = !!stream; stop(); if (had) await start(); return stream; }
     function startTracking(){
-      clearInterval(timer);
-      if (!S.track || !('FaceDetector' in window) || facing !== 'user') return;
-      try { detector = detector || new window.FaceDetector({ fastMode:true, maxDetectedFaces:1 }); } catch(e){ return; }
-      timer = setInterval(async () => {
-        if (!stream || v.readyState < 2 || mode === 'thinking') return;
-        try { const f = await detector.detect(v); if (f && f[0]){ const b = f[0].boundingBox;
-          gazeT = { x: -((b.x + b.width/2)/v.videoWidth*2-1)*0.9, y: ((b.y + b.height/2)/v.videoHeight*2-1)*0.5 };
-          nextWander = performance.now() + 1500; if (asleep){ wake(); } } } catch(e){}
-      }, 300);
+      clearInterval(timer); timer = null;
+      if (!(S.track || S.follow) || facing !== 'user') return;
+      Detect.get(S.follow).then(fn => {
+        if (!fn){ if (S.follow) sysMsg('Follow me: face detection could not start on this phone (needs internet the first time).', 6000); return; }
+        clearInterval(timer);
+        timer = setInterval(async () => {
+          if (!stream || v.readyState < 2) return;
+          let b = null; try { b = await fn(v); } catch(e){}
+          if (b){
+            const nx = (b.x + b.width/2)/v.videoWidth*2-1, ny = (b.y + b.height/2)/v.videoHeight*2-1;
+            if (S.track && mode !== 'thinking'){ gazeT = { x: -nx*0.9, y: ny*0.5 }; nextWander = performance.now() + 1500; if (asleep){ wake(); } }
+            Follow.onFace(nx);
+          } else Follow.onLost();
+        }, S.follow ? 160 : 300);
+      });
     }
-    async function ensureForTracking(){ if (S.track && 'FaceDetector' in window && !stream){ try { await start(); } catch(e){} } }
+    async function ensureForTracking(){
+      const want = S.follow || (S.track && 'FaceDetector' in window);
+      if (want && !stream){ try { await start(); } catch(e){ if (S.follow) sysMsg('Follow me needs the camera: '+e.message); } }
+      else if (stream) startTracking();
+    }
     return { start, stop, flip, ensureForTracking, startTracking, get stream(){ return stream; }, get facing(){ return facing; } };
   })();
 
@@ -816,6 +1605,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   let downX = 0, downY = 0, holdTimer = null, taps = [];
   function wake(){ lastTouch = performance.now(); if (asleep){ asleep = false; setMood('surprised', 900); chirp('surprised'); return true; } return false; }
   C.addEventListener('pointerdown', e => {
+    Life.poke(); if (Alarms.ringing){ Alarms.stopRing(); } if (Music.playing){ Music.stop(); }
     downX = e.clientX; downY = e.clientY;
     gazeT = {x:(e.clientX/W*2-1)*0.9, y:(e.clientY/H*2-1)*0.6}; nextWander = performance.now() + 2500;
     holdTimer = setTimeout(()=>{ holdTimer = null; wake(); setMood('love', 2600); chirp('love'); }, 650);
@@ -849,8 +1639,19 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   $('setBtn').onclick = ()=>{ closeSheets(); fillForm(); $('settings').classList.add('open'); };
   document.querySelectorAll('[data-close]').forEach(b=> b.onclick = closeSheets);
   function renderExprPills(){
-    const box = $('exprs'); if (!box) return; box.innerHTML = '';
-    MOODS.forEach(k=>{ const b = document.createElement('button'); b.className = 'pill' + (k===mood?' sel':''); b.textContent = k; b.onclick = ()=>{ asleep=false; lastTouch=performance.now(); setMode(k==='listening'?'listening':(k==='thinking'?'thinking':'idle')); setMood(k); chirp(k==='angry'?'angry':'happy'); if (k==='listening'||k==='thinking') setTimeout(()=>{ if(mode===k){ setMode('idle'); setMood('neutral'); } }, 3000); }; box.append(b); });
+    const box = $('exprs'); if (!box) return;
+    if (!box.dataset.built){
+      box.dataset.built = '1'; box.innerHTML = '';
+      Object.keys(CAT_NAMES).forEach(c => {
+        const items = X.filter(x => x.c === c); if (!items.length) return;
+        const h = document.createElement('div'); h.className = 'sub'; h.textContent = CAT_NAMES[c] + ' · ' + items.length; box.append(h);
+        const g = document.createElement('div'); g.className = 'grid'; box.append(g);
+        items.forEach(x => { const k = x.k, b = document.createElement('button'); b.className = 'pill'; b.dataset.k = k; b.textContent = x.en; b.title = x.ar;
+          b.onclick = ()=>{ asleep=false; lastTouch=performance.now(); Life.poke(); setMode(k==='listening'?'listening':(k==='thinking'?'thinking':'idle')); setMood(k); chirp(k==='angry'?'angry':'happy'); if (k==='listening'||k==='thinking') setTimeout(()=>{ if(mode===k){ setMode('idle'); setMood('neutral'); } }, 3000); };
+          g.append(b); });
+      });
+    }
+    box.querySelectorAll('.pill').forEach(b => b.classList.toggle('sel', b.dataset.k === mood));
   }
   $('tIntroEn').onclick = () => { closeSheets(); Brain.handle('Introduce yourself', 'test'); };
   $('tIntroAr').onclick = () => { closeSheets(); Brain.handle('عرّف نفسك', 'test'); };
@@ -876,7 +1677,8 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
     updLangChip();
     if (S.remOn !== wasRem){ S.remOn ? Remote.enable() : Remote.disable(); }
     if (S.avoid !== wasAvoid) Body.send(S.avoid ? 'AVOID1' : 'AVOID0');
-    if (S.track) Cam.ensureForTracking(); else if (!S.remOn) Cam.stop();
+    if (!S.follow) Follow.halt();
+    if (S.track || S.follow) Cam.ensureForTracking(); else if (!S.remOn) Cam.stop();
     Ears.stopAll(); Ears.resumeWake();
   };
   $('newCode').onclick = () => { S.room = String(1000 + Math.floor(Math.random()*9000)); saveS(); $('roomCode').textContent = S.room; if (S.remOn) Remote.enable(); };
@@ -884,6 +1686,19 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   const vTest = async (t) => { readForm(); saveS(); closeSheets(); wake(); setMode('speaking'); setMood('happy'); say(null, t); await Voice.speak(t); setMode('idle'); setMood('neutral'); };
   $('vEn').onclick = () => vTest("Hello! I am BKR, your robot friend.");
   $('vAr').onclick = () => vTest('أهلًا! أنا بكر، صاحبك الروبوت.');
+
+  // =====================================================================
+  // v3 settings: memory, songs, alarms, games
+  $('memShow').onclick = () => { const o = $('memOut'); o.hidden = false; const f = Memory.facts(); o.textContent = 'Name: ' + (S.owner || '—') + '\nFacts: ' + (f.length ? f.join(' · ') : 'none yet') + '\nSaved answers (for offline): ' + Memory.count(); };
+  $('memClear').onclick = () => { Memory.clear(); $('memOut').hidden = false; $('memOut').textContent = 'Memory cleared.'; };
+  $('songFiles').onchange = async e => { const fs = [...e.target.files]; if (!fs.length) return; $('songList').textContent = 'Saving ' + fs.length + ' song(s)…'; try { await Music.add(fs); } catch(err){ $('songList').textContent = 'Could not save: ' + err.message; } e.target.value = ''; };
+  function renderSongs(){ const box = $('songList'); if (!box) return; const l = Music.list(); box.innerHTML = ''; if (!l.length){ box.textContent = 'No songs yet.'; return; }
+    l.forEach(s => { const r = document.createElement('div'); r.className = 'row'; const n = document.createElement('span'); n.textContent = '♪ ' + s.name; const p = document.createElement('button'); p.className = 'btn'; p.textContent = 'Play'; p.onclick = () => { closeSheets(); Music.play(s, false); };
+      const d = document.createElement('button'); d.className = 'btn'; d.textContent = 'Delete'; d.onclick = () => Music.remove(s.id); const g = document.createElement('span'); g.className = 'inline'; g.append(p, d); r.append(n, g); box.append(r); }); }
+  function renderAlarms(){ const box = $('alarmList'); if (!box) return; const l = Alarms.list(); box.innerHTML = ''; if (!l.length){ box.textContent = 'No alarms.'; return; }
+    l.forEach(a => { const r = document.createElement('div'); r.className = 'row'; const n = document.createElement('span'); n.textContent = '⏰ ' + Alarms.fmt(a.at) + (a.label ? ' · ' + a.label : ''); const d = document.createElement('button'); d.className = 'btn'; d.textContent = 'Delete'; d.onclick = () => Alarms.remove(a.id); r.append(n, d); box.append(r); }); }
+  document.querySelectorAll('[data-game]').forEach(b => b.onclick = async () => { closeSheets(); wake(); const ar = S.hear === 'ar-EG'; const res = Games.begin(b.dataset.game, ar); setMode('speaking'); setMood(res.emotion); say(null, res.reply); await Voice.speak(res.reply); setMode('idle'); if (Games.active) Ears.listenOnce(); });
+  Music.load(); renderAlarms();
 
   // =====================================================================
   // START
@@ -906,7 +1721,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(()=>{}); } catch(e){} } });
   renderExprPills();
   requestAnimationFrame(draw);
-  window.__BKR = { Brain, Body, Voice, Ears, Remote, S };   // for debugging in Chrome devtools
+  window.__BKR = { Brain, Body, Voice, Ears, Remote, S, Memory, Games, Music, Alarms, Life, Follow, EX, setMood, get mood(){ return mood; } };   // for debugging in Chrome devtools
 })();
 </script>
 <script>try{ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}</script>
