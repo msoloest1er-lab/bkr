@@ -94,6 +94,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <span class="logo">BKR</span>
   <span class="chip btnchip" id="bleChip" role="button" tabindex="0" aria-label="Connect the robot body"><span class="dot" id="bleDot"></span><span id="bleTxt">Robot body · tap to connect</span></span>
   <span class="chip btnchip" id="langChip" role="button" tabindex="0" aria-label="Switch listening language">EN</span>
+  <button class="chip" id="endGame" hidden style="pointer-events:auto;cursor:pointer;border-color:var(--rust);background:var(--rust);color:var(--cream);font-size:13px;padding:6px 14px">✕ End game</button>
   <span class="chip" id="wakeChip" hidden>listening for "Hey BKR"</span>
   <span class="chip" id="remChip" hidden><span class="dot" id="remDot"></span><span id="remTxt">Remote</span></span>
   <span class="spacer"></span>
@@ -217,6 +218,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <div class="t">Tap to wake BKR</div>
   <div class="s">Put the phone on the robot · landscape works best</div>
 </div>
+<script src="vision.js"></script>
 <script>
 (() => {
   'use strict';
@@ -233,7 +235,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   const DEF = { prov:'gemini', gKey:'', gModel:'gemini-2.5-flash', oKey:'', oModel:'gpt-4o-mini', veng:'auto', fx:70,
     hear:'en-US', wakeOn:false, wake:'Hey BKR, Listen to me, بكر, يا بكر', subs:true, track:true, sleep:60, speed:70, avoid:true,
     remOn:false, room:'',
-    owner:'', persona:'playful', memOn:true, idleLife:true, chatty:false, follow:false, followSwap:false, followSpd:40, danceMotors:false };
+    owner:'', persona:'playful', memOn:true, idleLife:true, chatty:false, follow:true, followSwap:false, followSpd:40, danceMotors:false };
   const FIELDS = ['prov','gKey','gModel','oKey','oModel','veng','fx','hear','wakeOn','wake','subs','track','sleep','speed','avoid','remOn','owner','persona','memOn','idleLife','chatty','follow','followSwap','followSpd','danceMotors'];
   let S = {...DEF};
   try { S = {...DEF, ...JSON.parse(localStorage.getItem('bkr-settings2')||'{}')}; } catch(e){}
@@ -396,7 +398,7 @@ const X=[
   let mode = 'idle'; // idle | listening | thinking | speaking
   let lastTouch = performance.now(), asleep = false, bounce = 0;
   let mouthLevel = 0;             // 0..1 from the real voice audio (robot voice engine)
-  let shapes = ['rect','rect'], oldShapes = ['rect','rect'], chg = -1e9, lastX = null, propK = 0;
+  let shapes = ['rect','rect'], oldShapes = ['rect','rect'], chg = -1e9, lastX = null, propK = 0, trackK = 0;
   const shapeOf = (x, side) => (x[side] && x[side].s) || x.s || 'rect';
 
   function setMood(m, ms=0){ if (!EX[m]) m = 'neutral'; mood = m; moodUntil = ms ? performance.now()+ms : 0; $('moodChip').textContent = 'mood · ' + (EX[m].en || m).toLowerCase(); hearts = (m==='love')?1:hearts; renderExprPills(); }
@@ -428,7 +430,7 @@ function eye(cx,cy,p,dir,shape,bl,base,t){
   const eh=ehR*(1-.92*bl), ex=cx-ew/2, ey=cy-eh/2;
   ctx.save();rr(ex,ey,ew,eh,ew*p.r);ctx.clip();
   ctx.fillStyle=MUS;ctx.fillRect(ex,ey,ew,eh);
-  ctx.fillStyle='rgba(244,236,218,0.85)';rr(ex+ew*.18,ey+eh*.14,ew*.2,Math.max(2,eh*.16),ew*.08);ctx.fill();
+  ctx.fillStyle='rgba(244,236,218,0.85)';rr(ex+ew*(.18+.2*Math.max(-1,Math.min(1,gaze.x))),ey+eh*(.14+.12*Math.max(-1,Math.min(1,gaze.y))),ew*.2,Math.max(2,eh*.16),ew*.08);ctx.fill();
   ctx.fillStyle=INK;lidTop(ex,ey,ew,eh,p.top,p.tilt,dir);
   if(p.bot>.01){const ry=eh*.62;ctx.beginPath();ctx.ellipse(cx,ey+eh+ry*(1-2*p.bot),ew*.85,ry,0,0,Math.PI*2);ctx.fill();}
   ctx.restore();
@@ -649,7 +651,8 @@ Object.assign(FX,{
     const breathe = Math.sin(t/900)*base*0.02;
     const gap = base*0.62;
     const cy = cy0 + breathe + (gaze.y + (curL.gy+curR.gy)/2*0.6)*base*0.22 - bounce*base*0.15 + oy;
-    const gx = gaze.x*base*0.3 + ox;
+    trackK += ((Track.seen ? 1 : 0) - trackK) * 0.08;
+    const gx = gaze.x*base*(0.3 + 0.12*trackK) + ox;
     const ehRaw = base*1.25*curL.h, ew0 = base*curL.w;
 
     ctx.save(); ctx.translate(W/2, cy); ctx.rotate(rot); ctx.translate(-W/2, -cy);
@@ -687,6 +690,7 @@ Object.assign(FX,{
       for (let i=0;i<3;i++){ const a = (Math.sin(t/220 - i*0.8)+1)/2; ctx.fillStyle = 'rgba(244,236,218,'+(0.3+0.7*a)+')'; ctx.beginPath(); ctx.arc(W/2 + (i-1)*base*0.22, wy, base*0.06, 0, Math.PI*2); ctx.fill(); }
     }
     if (asleep){ ctx.fillStyle = 'rgba(244,236,218,0.7)'; ctx.font = (base*0.28)+'px "Saira Stencil One"'; ctx.textAlign='left'; ctx.textBaseline='alphabetic'; const z = (t/700)%3; ctx.fillText('z', W/2+ew*1.4, cy-ehRaw*0.6 - z*base*0.12); ctx.font = (base*0.2)+'px "Saira Stencil One"'; ctx.fillText('z', W/2+ew*1.7, cy-ehRaw*0.9 - z*base*0.1); }
+    if (window.BKRPlus && BKRPlus.drawFace){ try { BKRPlus.drawFace(ctx, t, GG); } catch(e){ console.warn(e); } }
     Life.tick(t);
     requestAnimationFrame(draw);
   }
@@ -844,6 +848,8 @@ Object.assign(FX,{
     let rec = null, active = false, wakeLoop = false, wantCmd = false, level = 0, pendWake = null;
     function supported(){ return !!SR; }
     const ALIASES = ['hey bkr','hey baker','hey bakr','hey backer','hey becker','hey bakar','hey beker','hey bekar','hey b k r','hey bk','hi bkr','hi baker','hey vicar','hey bigger','hey packer','يا بكر','هاي بكر','هاي باكر','يا باكر','اهلا بكر'];
+    const WAKE_RE = /(?:^|\s)(?:(?:hi|hey|hay|hello|hallo|ok|okay|yo|ya|oh)\s+(?:b\.?\s?k\.?\s?r|bkr|ba+k+a*r+|ba+k+e+r+|bak+r|backer|bakker|becker|bekar|bucker|packer|bakery|baccar|vicar|bigger|baghar|bakh?ar)|bakkar|بكر|باكر|بكار|بكّار)(?=$|[\s,،.!?])/i;
+    function wakeMatch(low){ const m = WAKE_RE.exec(low); if (m) return { i:m.index, len:m[0].length }; const w = wakeWords().find(w => low.includes(w)); return w ? { i:low.indexOf(w), len:w.length } : null; }
     function wakeWords(){ return [...new Set([...S.wake.split(',').map(w => w.trim().toLowerCase()).filter(Boolean), ...ALIASES])].sort((a,b)=>b.length-a.length); }
     function wakeChip(on){ const c = $('wakeChip'); if (c) c.hidden = !on; }
     function make(continuous){
@@ -871,15 +877,15 @@ Object.assign(FX,{
       rec.onresult = e => {
         for (let i=e.resultIndex;i<e.results.length;i++){
           const t = e.results[i][0].transcript.trim(), low = t.toLowerCase();
-          const w = wakeWords().find(w => low.includes(w));
+          const w = wakeMatch(low);
           if (!w) continue;
           if (!e.results[i].isFinal){
             // heard the wake word mid-sentence: react fast, and start listening if nothing follows
-            if (!pendWake){ setMood('listening', 1200); pendWake = setTimeout(() => { pendWake = null; stopAll(); wake(); listenOnce(); }, 900); }
+            if (!pendWake){ setMood('listening', 1200); chirp('wake'); pendWake = setTimeout(() => { pendWake = null; stopAll(); wake(); listenOnce(); }, 900); }
             continue;
           }
           clearTimeout(pendWake); pendWake = null;
-          const rest = t.slice(low.indexOf(w) + w.length).replace(/^[\s,،.!?]+/, '').trim();
+          const rest = t.slice(w.i + w.len).replace(/^[\s,،.!?]+/, '').trim();
           stopAll(); wake();
           if (rest.length > 1) Brain.handle(rest, 'voice'); else listenOnce();
           return;
@@ -1018,7 +1024,7 @@ Object.assign(FX,{
       funny: 'Personality: a comedian robot with light, clean, kid-friendly Egyptian humour. You tease playfully but are never rude.'
     };
     function prompt(){
-      let s = '\n' + (PERSONA[S.persona] || PERSONA.playful);
+      let s = '\n' + (PERSONA[S.persona] || PERSONA.playful) + (window.BKRPlus ? BKRPlus.identity() : '');
       s += '\nYou have a real memory: earlier chats with this user are in the history, and you remember these facts.';
       if (S.owner) s += '\nYour owner\'s name is ' + S.owner + '. Use the name now and then.';
       if (S.memOn && M.facts.length) s += '\nFacts you remember about the user: ' + M.facts.slice(-20).join('; ') + '.';
@@ -1051,7 +1057,7 @@ Object.assign(FX,{
       { en:'What is my brain made of? Hint: you carry one in your pocket.', ar:'مخي أنا معمول من إيه؟ تلميح: إنت شايله في جيبك.', a:['phone','smartphone','mobile','موبايل','تليفون','فون'], ea:'A smartphone! That is my brain.', aa:'موبايل! ده مخي.' },
     ];
     const has = (t, list) => list.some(w => t.includes(w));
-    const STOPW = /\b(stop|exit|quit|enough|end the game|no more)\b|(خلاص|كفايه|كفاية|بطل|اقفل اللعبه|مش عايز العب|مش عايز ألعب)/;
+    const STOPW = /\b(stop|exit|quit|enough|end( the)? game|and( the)? game|game over|finish( the)? game|close( the)? game|no more|i'?m done)\b|(خلاص|كفايه|كفاية|بطل|اقفل اللعبه|انهي اللعبه|خلص اللعبه|انتهت اللعبه|مش عايز العب|مش عايز ألعب)/;
     const R = (reply, emotion, extra={}) => ({ reply, emotion, action:{type:'none',seconds:0}, source:'game', ...extra });
     const L = (ar, en, a) => ar ? a : en;
     function startRiddle(){ g.r = RID[Math.floor(Math.random()*RID.length)]; g.miss = 0; return g.ar ? g.r.ar : g.r.en; }
@@ -1102,7 +1108,8 @@ Object.assign(FX,{
       }
       return null;
     }
-    return { match, input, begin, end(){ g = null; }, get active(){ if (g && Date.now() - lastIn > 120000) g = null; return !!g; } };
+    function endNow(ar){ const s = g ? g.score : [0,0]; g = null; return R(L(ar, 'Game over! Good game.', 'خلصت اللعبة! لعبة حلوة.') + (s[0]+s[1] ? L(ar, ' Score: you '+s[0]+', me '+s[1]+'.', ' النتيجة: إنت '+s[0]+' وأنا '+s[1]+'.') : ''), 'proud'); }
+    return { match, input, begin, endNow, end(){ g = null; }, get active(){ if (g && Date.now() - lastIn > 120000) g = null; return !!g; } };
   })();
 
   // =====================================================================
@@ -1285,12 +1292,13 @@ Object.assign(FX,{
     function halt(){ clearTimeout(stopT); if (turning){ Body.send('S'); turning = false; } }
     function onFace(nx){
       lastSeen = performance.now();
-      if (!S.follow || Body.state !== 'on' || Body.mode === 'AUTO') return;
-      let d = S.followSwap ? -nx : nx;
-      if (Math.abs(d) < 0.22){ halt(); return; }
-      const now = performance.now(); if (now - lastCmd < 260) return; lastCmd = now;
-      Body.send((d > 0 ? 'R' : 'L') + S.followSpd); turning = true;
-      clearTimeout(stopT); stopT = setTimeout(() => { Body.send('S'); turning = false; }, 120 + Math.min(150, Math.abs(d)*180));
+      if (!S.follow || Body.state !== 'on' || Body.mode === 'AUTO' || Music.playing) return;
+      const d = S.followSwap ? -nx : nx;                 // + = the person is on the robot's right
+      if (Math.abs(d) < 0.2){ halt(); return; }          // already centred
+      const now = performance.now(); if (now - lastCmd < 220) return; lastCmd = now;
+      const sp = Math.round(S.followSpd * (0.75 + 0.5*Math.min(1, Math.abs(d))));
+      Body.send((d > 0 ? 'R' : 'L') + sp); turning = true;
+      clearTimeout(stopT); stopT = setTimeout(() => { Body.send('S'); turning = false; }, 90 + Math.min(170, Math.abs(d)*200));
     }
     function onLost(){ if (turning && performance.now() - lastSeen > 400) halt(); }
     function set(v){ S.follow = !!v; saveS(); const el = $('follow'); if (el) el.checked = S.follow; if (!v) halt(); Cam.ensureForTracking(); }
@@ -1301,6 +1309,7 @@ Object.assign(FX,{
   const L2 = (en, ar, isArabic) => isArabic ? ar : en;
   const Extras = { local(text){
     const t = Memory.norm(text).replace(/\s+/g,' '), ar = isAr(text);
+    if (window.BKRPlus){ const px = BKRPlus.local(text, t, ar); if (px) return px; }
     const R = (reply, emotion, extra={}) => ({ reply, emotion, action:{type:'none',seconds:0}, ...extra });
     if (/what'?s my name|what is my name|do you know my name|who am i/.test(t) || /(اسمي ايه|اسمي اي|انت عارف اسمي|فاكر اسمي|انا مين)/.test(t))
       return R(S.owner ? L2('You are '+S.owner+', of course!', 'إنت '+S.owner+' طبعًا!', ar) : L2("I don't know your name yet. Say: my name is …", 'لسه معرفش اسمك. قولّي: اسمي …', ar), S.owner ? 'proud' : 'confused');
@@ -1312,6 +1321,7 @@ Object.assign(FX,{
     if (/\b(let'?s study|study time|focus mode|homework time|time to study)\b|^focus$/.test(t) || /(ركز يا بطل|ركز|هنذاكر|يلا نذاكر|وقت المذاكره|نذاكر)/.test(t))
       return R(L2("Study time! I'm focused with you.", 'يلا بينا! أنا مركز معاك.', ar), 'study', { hold:-1 });
     if (/\b(let'?s research|search mode)\b/.test(t) || /(يلا نبحث|وضع البحث)/.test(t)) return R(L2('Research mode on!', 'وضع البحث اشتغل!', ar), 'research', { hold:-1 });
+    if (/\b(end|and|stop|finish|close)( the)? game\b|game over/.test(t) || /(انهي اللعبه|اقفل اللعبه|خلص اللعبه)/.test(t)) return R(L2('No game is running right now.', 'مفيش لعبة شغالة دلوقتي.', ar), 'neutral');
     const g = Games.match(t, ar); if (g) return g;
     const mu = Music.match(t, ar, text); if (mu) return mu;
     const al = Alarms.match(t, ar, text); if (al) return al;
@@ -1348,6 +1358,7 @@ Object.assign(FX,{
       const t = text.toLowerCase().replace(/[!?.،؟]/g,' ').trim();
       const ar = isAr(text);
       const R = (reply, emotion, type, seconds) => ({ reply, emotion, action: type ? {type, seconds: seconds||0} : {type:'none', seconds:0} });
+      if (window.BKRPlus){ const px = BKRPlus.local(text, Memory.norm(text).replace(/\s+/g,' '), ar); if (px) return px; }   // v5 commands first
       if (/introduce yourself|who are you|what('s| is) your name|tell me about yourself/.test(t) || /عر[فّ]+ ?(ن|ني )?(نفسك|بنفسك)|قد[مّ]+ نفسك|ا?نت مين|إنت مين|اسمك (ايه|إيه|اية)/.test(t))
         return R(ar ? INTRO_AR : INTRO_EN, 'happy', 'wave');
       if (/^(stop|stop it|halt|freeze|stop moving)$|\bstop (moving|now|right now)\b/.test(t) || /^(اقف|إقف|وقف|استنى|بس|اقف يا بكر)$|اقف مكانك|وقف حالا/.test(t)) return R(ar ? 'حاضر، وقفت.' : 'Okay, stopping.', 'neutral', 'stop');
@@ -1501,6 +1512,32 @@ Object.assign(FX,{
   // =====================================================================
   // CAMERA (shared with the website + face tracking)
   // =====================================================================
+  // =====================================================================
+  // v4 TRACK: eyes follow the person, body turns toward them (uses vision.js)
+  // =====================================================================
+  const Track = (() => {
+    let vid = null, off = null, seen = false, lostAt = 0, sx = 0, sy = 0, loadingMsg = false;
+    function onState(st){
+      if (!st.found){ if (!lostAt) lostAt = performance.now(); if (seen && performance.now() - lostAt > 700) seen = false; Follow.onLost(); return; }
+      lostAt = 0;
+      if (!seen){ seen = true; if (asleep) wake(); }
+      sx += (st.x - sx) * 0.5; sy += (st.y - sy) * 0.5;               // smooth a little
+      if (S.track && mode !== 'thinking'){ gazeT = { x: Math.max(-1, Math.min(1, -sx*1.15)), y: Math.max(-1, Math.min(1, sy*0.7)) }; nextWander = performance.now() + 1500; }
+      Follow.onFace(sx);
+    }
+    function attach(v){ vid = v; }
+    async function run(){
+      if (!vid || !window.BKRVision) return;
+      if (!off) off = BKRVision.on(onState);
+      if (BKRVision.running) return;
+      if (!BKRVision.state.ready && !loadingMsg){ loadingMsg = true; sysMsg('Loading face tracking… (first time needs internet)', 4000); }
+      try { await BKRVision.start(vid, S.follow ? 15 : 10); logR('vision ready'); }
+      catch(e){ sysMsg('Face tracking could not start: ' + e.message, 7000); logR('vision failed: ' + e.message); }
+    }
+    function detach(){ if (window.BKRVision) BKRVision.stop(); seen = false; Follow.onLost(); }
+    return { attach, run, detach, get seen(){ return seen; } };
+  })();
+
   const Cam = (() => {
     const v = $('camv'); let stream = null, facing = 'user', detector = null, timer = null;
     async function start(){
@@ -1511,29 +1548,18 @@ Object.assign(FX,{
       startTracking();
       return stream;
     }
-    function stop(){ clearInterval(timer); timer = null; if (stream) stream.getTracks().forEach(t=>t.stop()); stream = null; v.srcObject = null; }
+    function stop(){ clearInterval(timer); timer = null; Track.detach(); if (stream) stream.getTracks().forEach(t=>t.stop()); stream = null; v.srcObject = null; }
     async function flip(){ facing = facing === 'user' ? 'environment' : 'user'; const had = !!stream; stop(); if (had) await start(); return stream; }
     function startTracking(){
-      clearInterval(timer); timer = null;
-      if (!(S.track || S.follow) || facing !== 'user') return;
-      Detect.get(S.follow).then(fn => {
-        if (!fn){ if (S.follow) sysMsg('Follow me: face detection could not start on this phone (needs internet the first time).', 6000); return; }
-        clearInterval(timer);
-        timer = setInterval(async () => {
-          if (!stream || v.readyState < 2) return;
-          let b = null; try { b = await fn(v); } catch(e){}
-          if (b){
-            const nx = (b.x + b.width/2)/v.videoWidth*2-1, ny = (b.y + b.height/2)/v.videoHeight*2-1;
-            if (S.track && mode !== 'thinking'){ gazeT = { x: -nx*0.9, y: ny*0.5 }; nextWander = performance.now() + 1500; if (asleep){ wake(); } }
-            Follow.onFace(nx);
-          } else Follow.onLost();
-        }, S.follow ? 160 : 300);
-      });
+      Track.attach(v);
+      if (!(S.track || S.follow) || facing !== 'user'){ Track.detach(); return; }
+      Track.run();
     }
     async function ensureForTracking(){
-      const want = S.follow || (S.track && 'FaceDetector' in window);
-      if (want && !stream){ try { await start(); } catch(e){ if (S.follow) sysMsg('Follow me needs the camera: '+e.message); } }
+      const want = S.track || S.follow;
+      if (want && !stream){ try { await start(); } catch(e){ sysMsg('Tracking needs the camera: ' + e.message, 6000); } }
       else if (stream) startTracking();
+      if (!want) Track.detach();
     }
     return { start, stop, flip, ensureForTracking, startTracking, get stream(){ return stream; }, get facing(){ return facing; } };
   })();
@@ -1616,6 +1642,7 @@ Object.assign(FX,{
     if (wake()) return;
     if (Math.hypot(dx,dy) > 60){ setMood('surprised', 1300); bounce = 1; chirp('surprised'); return; }
     const now = performance.now(); taps = taps.filter(x => now - x < 1600); taps.push(now);
+    if (taps.length >= 4 && window.BKRPlus && BKRPlus.blaster()){ taps = []; return; }
     if (taps.length >= 4){ setMood('angry', 2200); chirp('angry'); const t = S.hear==='ar-EG' ? 'بس بقى! كده بتزغزغني.' : 'Hey! That tickles too much!'; say(null, t); Voice.speak(t); taps = []; }
     else { setMood('happy', 1500); bounce = 1; chirp('happy'); }
   });
@@ -1688,6 +1715,9 @@ Object.assign(FX,{
   $('vAr').onclick = () => vTest('أهلًا! أنا بكر، صاحبك الروبوت.');
 
   // =====================================================================
+  // v4: End game button (shows while a game is running)
+  $('endGame').onclick = async e => { e.stopPropagation(); if (window.BKRPlus && BKRPlus.gameActive()){ BKRPlus.endGame(); return; } if (!Games.active) return; Ears.stopAll(); const res = Games.endNow(S.hear === 'ar-EG'); setMode('speaking'); setMood(res.emotion); say(null, res.reply); await Voice.speak(res.reply); setMode('idle'); setMood('neutral'); Ears.resumeWake(); };
+  setInterval(() => { const b = $('endGame'); if (b) b.hidden = !(Games.active || (window.BKRPlus && BKRPlus.gameActive())); }, 400);
   // v3 settings: memory, songs, alarms, games
   $('memShow').onclick = () => { const o = $('memOut'); o.hidden = false; const f = Memory.facts(); o.textContent = 'Name: ' + (S.owner || '—') + '\nFacts: ' + (f.length ? f.join(' · ') : 'none yet') + '\nSaved answers (for offline): ' + Memory.count(); };
   $('memClear').onclick = () => { Memory.clear(); $('memOut').hidden = false; $('memOut').textContent = 'Memory cleared.'; };
@@ -1721,9 +1751,13 @@ Object.assign(FX,{
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible'){ try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(()=>{}); } catch(e){} } });
   renderExprPills();
   requestAnimationFrame(draw);
-  window.__BKR = { Brain, Body, Voice, Ears, Remote, S, Memory, Games, Music, Alarms, Life, Follow, EX, setMood, get mood(){ return mood; } };   // for debugging in Chrome devtools
+  window.__BKR = { Brain, Body, Voice, Ears, Remote, S, Memory, Games, Music, Alarms, Life, Follow, EX, X, FX, CAT_NAMES, MOODS, setMood, setMode, say, sysMsg, note, wake, chirp, Cam, Track, LT, isAr, saveS, closeSheets,
+    get mood(){ return mood; }, get mode(){ return mode; }, get asleep(){ return asleep; }, set asleep(v){ asleep = v; }, get AC(){ return AC; }, get W(){ return W; }, get H(){ return H; },
+    get gaze(){ return gaze; }, set gazeT(v){ gazeT = v; nextWander = performance.now() + 1500; }, set bounce(v){ bounce = v; }, get cap(){ return cap; } };
+  document.dispatchEvent(new Event('bkr-ready'));   // for debugging in Chrome devtools
 })();
 </script>
+<script src="plus.js"></script>
 <script>try{ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}</script>
 </body>
 </html>
