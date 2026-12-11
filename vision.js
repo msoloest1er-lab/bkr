@@ -18,6 +18,8 @@ window.BKRVision = (() => {
       if (m.type === 'error'){ if (m.what === 'init' || m.what === 'initHands'){ const k = m.what === 'init' ? 'face' : 'hands'; (waiters[k] || []).forEach(w => w.rej(new Error(m.msg))); waiters[k] = []; } else { pending = false; state.error = m.msg; } return; }
       if (m.type === 'result'){
         pending = false; const now = performance.now(); cost = cost*0.8 + (now - sentAt)*0.2;
+        // v7: the front camera image is mirrored on most phones: flip left/right (Settings > "Flip left/right")
+        const S = window.__BKR && window.__BKR.S; if (S && S.flipX !== false){ if (m.face && m.face.found){ m.face.x = -m.face.x; m.face.yaw = -m.face.yaw; m.face.roll = -m.face.roll; } if (m.hand && m.hand.found) m.hand.x = -m.hand.x; }
         if (m.face){ state = { ...state, ready:true, ...m.face, t:now, error:'' }; if (!m.face.found) state.found = false; subs.forEach(f => { try { f(state); } catch(err){ console.warn(err); } }); }
         if (m.hand){ hand = { ...m.hand, t:now }; gsubs.forEach(f => { try { f(hand); } catch(err){ console.warn(err); } }); }
       }

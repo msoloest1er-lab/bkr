@@ -63,3 +63,20 @@ Upload: index.html, vision.js, vision-worker.js (NEW), plus.js, sw.js, README.tx
 - Face and hand recognition moved to a background worker (vision-worker.js), so the eyes no longer stutter.
 - Camera frames are shrunk before recognition; hand gestures check 4 times a second.
 - Screen sharpness capped at 1.5x, and lowered automatically if the phone is slow.
+
+---------------------------------------------------------------
+v7 (2026-12-11)
+Upload: index.html, plus.js, vision.js, vision-worker.js, sw.js, README.txt
+- Replies in the language you speak (English -> English, Arabic -> Egyptian Arabic).
+- Arabic voice with ElevenLabs (Settings > "Arabic voice · ElevenLabs"), robot effect on top, saved on the phone.
+- Camera is OFF until you tick "Camera on" in Settings. Photo/video/games/explore/new friend use it only while needed.
+- Tracking left/right fixed ("Flip left / right" in Settings if it is still wrong).
+- "Hi Bakkar": Settings shows what the phone heard; the wake word restarts by itself if Android stops it.
+- Blasters like LOOI, in BKR colours, aimed at you, with a soft "pew".
+- Sound effects for the animations (Settings: on/off + volume).
+- Dreams and the pick-up reaction are now options (off).
+- Controller in BKR colours. A real koshari bowl.
+- "Let's dance" with no songs plays a built-in beat.
+- One word = one animation ("smile", "ابتسم", "show me the pharaoh"); several = a show ("smile and laugh and wink").
+  All commands are in Test > Commands.
+- Test panel in tabs: Games, Animations, People, Features, Robot, Commands.

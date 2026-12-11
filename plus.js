@@ -15,7 +15,8 @@ window.BKRPlus = (() => {
   const DISP = "'Saira Stencil One',Impact,sans-serif", MONO = "'IBM Plex Mono',monospace", BODYF = "'IBM Plex Sans','IBM Plex Sans Arabic',system-ui,sans-serif";
 
   // default settings for the new options
-  const DEFS = { gestures: true, pickup: true, smileBack: true, backAway: false, turn90: 900, kidSpeed: 50, friendsOn: true, headSwapX: false, headSwapY: false };
+  const DEFS = { gestures: true, smileBack: true, backAway: false, turn90: 900, kidSpeed: 50, friendsOn: true, headSwapX: false, headSwapY: false,
+    camOn: false, flipX: true, dreams2: false, pickup2: false, sfxOn: true, sfxVol: 35, elKey: '', elVoice: 'pNInz6obpgDQGcFmaJgB', elModel: 'eleven_multilingual_v2' };
   for (const k in DEFS) if (S[k] === undefined) S[k] = DEFS[k];
 
   // ---------- drawing helpers ----------
@@ -73,7 +74,7 @@ window.BKRPlus = (() => {
     if (!line) return;
     talking = true;
     try { B.setMode('speaking'); if (emo) B.setMood(emo); B.say(null, line); await B.Voice.speak(line); }
-    finally { B.setMode('idle'); talking = false; if (emo) B.setMood(hold === -1 ? emo : (hold ? emo : 'neutral'), hold === -1 ? 0 : (hold || 0)); }
+    finally { B.setMode('idle'); talking = false; if (emo) B.setMood(hold === -1 ? emo : (hold ? emo : 'neutral'), hold === -1 ? 0 : (hold || 0)); B.Ears.resumeWake(); }
   }
   // listen once and return what was heard (used by step-by-step flows)
   function hearOnce(timeout = 7000) {
@@ -92,6 +93,9 @@ window.BKRPlus = (() => {
   const NO = /\b(no|nope|again|retake|another|bad)\b|(لا|لأ|مش حلوه|تاني|غيرها|وحشه)/i;
 
   // ---------- camera helpers ----------
+  // features "hold" the camera while they use it; when nobody holds it and "Camera on" is off, it is switched off again
+  function useCam() { window.__bkrCamHold = (window.__bkrCamHold | 0) + 1; }
+  function doneCam() { window.__bkrCamHold = Math.max(0, (window.__bkrCamHold | 0) - 1); if (!window.__bkrCamHold) setTimeout(() => { if (!window.__bkrCamHold) { if (!S.camOn && window.BKRVision) BKRVision.stopHands(); B.Cam.ensureForTracking(); } }, 300); }
   async function cam() { await B.Cam.start(); const v = $('camv'); for (let i = 0; i < 40 && (v.readyState < 2 || !v.videoWidth); i++) await sleep(50); return v; }
   async function ensureVision(rate) {
     const v = await cam();
@@ -282,14 +286,33 @@ window.BKRPlus = (() => {
     },
     // favourites --------------------------------------------------------
     koshari(G) {
-      const b = G.base, t = G.t, x = W() / 2 - b * 2.0, y = G.cy + b * .55, p = ph(t, 2600);
-      ctx.fillStyle = '#E8E1D0'; ctx.beginPath(); ctx.ellipse(x, y, b * .85, b * .2, 0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#D9CBA8'; ctx.beginPath(); ctx.ellipse(x, y - b * .05, b * .68, b * .14, 0, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = '#B5462A'; ctx.beginPath(); ctx.ellipse(x, y - b * .1, b * .45, b * .09, 0, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = '#7A4A22'; for (let i = 0; i < 12; i++) { circ(x + (hsh(i) - .5) * b * .8, y - b * .12 - hsh(i * 3) * b * .06, b * .025); ctx.fill(); }
-      ctx.fillStyle = '#F0D9A0'; for (let i = 0; i < 6; i++) { rr(x + (hsh(i * 5) - .5) * b * .9, y - b * .09, b * .08, b * .03, b * .015); ctx.fill(); }
-      let sx = x + b * .2, sy = y - b * .15; if (p > .3 && p < .7) { const k = Math.sin((p - .3) / .4 * Math.PI); sx = lerp(sx, W() / 2 - b * .25, k); sy = lerp(sy, G.cy + b * .8, k); }
-      ctx.strokeStyle = '#C9CED6'; ctx.lineWidth = b * .05; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - b * .45, sy + b * .25); ctx.stroke(); ctx.fillStyle = '#C9CED6'; ctx.beginPath(); ctx.ellipse(sx, sy, b * .1, b * .06, .5, 0, Math.PI * 2); ctx.fill();
+      const b = G.base, t = G.t, p = ph(t, 2600), x = W() / 2 - b * 1.95, y = G.cy + b * .55, bw = b * 1.25;
+      // dakka + shatta bottles next to the bowl
+      for (const [bx, col, lab] of [[x - bw * .72, 'rgba(240,220,150,.85)', 'DAKKA'], [x + bw * .7, 'rgba(214,40,40,.9)', 'SHATTA']]) {
+        ctx.fillStyle = col; rr(bx - b * .08, y - b * .05, b * .16, b * .5, b * .05); ctx.fill(); ctx.fillStyle = CREAM; rr(bx - b * .04, y - b * .16, b * .08, b * .12, b * .02); ctx.fill();
+        txt(lab, bx, y + b * .55, b * .055, MUTED, MONO);
+      }
+      // deep aluminium bowl
+      const gr = ctx.createLinearGradient(x - bw / 2, 0, x + bw / 2, 0); gr.addColorStop(0, '#7F868F'); gr.addColorStop(.5, '#E3E7EC'); gr.addColorStop(1, '#7F868F');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(x - bw / 2, y); ctx.lineTo(x + bw / 2, y); ctx.lineTo(x + bw * .33, y + b * .52); ctx.lineTo(x - bw * .33, y + b * .52); ctx.closePath(); ctx.fill();
+      // the food mound (rice + lentils, macaroni, spaghetti, chickpeas, red sauce, crispy onions)
+      ctx.save(); ctx.beginPath(); ctx.ellipse(x, y, bw * .48, b * .46, 0, Math.PI, 0); ctx.closePath(); ctx.clip();
+      ctx.fillStyle = '#E9DCB8'; ctx.fillRect(x - bw / 2, y - b * .5, bw, b * .52);
+      ctx.fillStyle = '#7A4A22'; for (let i = 0; i < 40; i++) { circ(x + (hsh(i) - .5) * bw * .9, y - hsh(i * 3) * b * .42, b * .02); ctx.fill(); }
+      ctx.strokeStyle = '#E8C77A'; ctx.lineWidth = b * .015; for (let i = 0; i < 7; i++) { ctx.beginPath(); const sx = x + (hsh(i * 11) - .5) * bw * .8, sy = y - hsh(i * 13) * b * .3; ctx.moveTo(sx, sy); ctx.bezierCurveTo(sx + b * .1, sy - b * .08, sx + b * .2, sy + b * .05, sx + b * .3, sy - b * .03); ctx.stroke(); }
+      for (let i = 0; i < 12; i++) { const mx = x + (hsh(i * 5) - .5) * bw * .82, my = y - b * .04 - hsh(i * 7) * b * .34; ctx.fillStyle = '#F0CF7A'; rr(mx - b * .055, my - b * .03, b * .11, b * .06, b * .03); ctx.fill(); ctx.fillStyle = '#C79A3E'; circ(mx + b * .05, my, b * .018); ctx.fill(); }
+      ctx.fillStyle = '#E2C285'; for (let i = 0; i < 9; i++) { circ(x + (hsh(i * 17) - .5) * bw * .8, y - b * .05 - hsh(i * 19) * b * .3, b * .035); ctx.fill(); }
+      ctx.fillStyle = '#B5361E'; ctx.beginPath(); ctx.ellipse(x, y - b * .36, bw * .3, b * .1, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#8E2A14'; for (let i = 0; i < 6; i++) { circ(x + (hsh(i * 23) - .5) * bw * .45, y - b * .36 + (hsh(i * 29) - .5) * b * .1, b * .02); ctx.fill(); }
+      ctx.restore();
+      ctx.strokeStyle = '#5A3214'; ctx.lineWidth = b * .025; ctx.lineCap = 'round';
+      for (let i = 0; i < 14; i++) { const ox = x + (hsh(i * 31) - .5) * bw * .55, oy = y - b * .42 - hsh(i * 37) * b * .1; ctx.beginPath(); ctx.arc(ox, oy, b * .04, hsh(i) * 6, hsh(i) * 6 + 2.4); ctx.stroke(); }
+      ctx.fillStyle = '#C9CED6'; ctx.beginPath(); ctx.ellipse(x, y, bw / 2, b * .07, 0, 0, Math.PI); ctx.fill();
+      // spoon goes from the bowl to his mouth
+      let sx = x + bw * .15, sy = y - b * .4; if (p > .3 && p < .7) { const k = Math.sin((p - .3) / .4 * Math.PI); sx = lerp(sx, W() / 2 - b * .2, k); sy = lerp(sy, G.cy + b * .8, k); }
+      ctx.strokeStyle = '#C9CED6'; ctx.lineWidth = b * .05; ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx - b * .45, sy + b * .28); ctx.stroke();
+      ctx.fillStyle = '#C9CED6'; ctx.beginPath(); ctx.ellipse(sx, sy, b * .11, b * .065, .5, 0, Math.PI * 2); ctx.fill();
+      if (p > .3 && p < .6) { ctx.fillStyle = '#E9DCB8'; circ(sx, sy - b * .02, b * .05); ctx.fill(); ctx.fillStyle = '#B5361E'; circ(sx + b * .02, sy - b * .04, b * .025); ctx.fill(); }
       if (p > .65 || p < .1) { const o = Math.abs(Math.sin(t / 110)); ctx.fillStyle = '#2A251C'; ctx.strokeStyle = CREAM; ctx.lineWidth = b * .03; ctx.beginPath(); ctx.ellipse(W() / 2, G.cy + b * .82, b * .13, b * (.03 + .06 * o), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
       txt(L('KOSHARI!', 'كشري!'), W() / 2, G.cy - b * 1.0, b * .3, MUS);
     },
@@ -317,23 +340,34 @@ window.BKRPlus = (() => {
       const b = G.base, t = G.t; ctx.fillStyle = RED; for (let i = 0; i < 5; i++) { const p = ((t / 1800) + i / 5) % 1; ctx.globalAlpha = 1 - p; heart(W() / 2 + (i - 2) * b * .7, G.cy + b * .7 - p * b * 1.6, b * .14); } ctx.globalAlpha = 1;
       txt('MOHAMED DARWISH', W() / 2, G.cy - b * 1.0, b * .2, MUS);
     },
-    // blasters (after many taps)
+    // blasters (after many taps): two blasters slide in from the sides, aimed at YOU, and fire (like LOOI)
     blasters(G) {
       const b = G.base, d = performance.now() - blT0, w = W();
-      if (d > 3600) return;
-      let k = 1; if (d < 900) k = clamp((d - 400) / 500, 0, 1); else if (d > 3000) k = 1 - (d - 3000) / 600;
-      const shooting = d > 900 && d < 3000, fire = shooting && Math.floor(d / 160) % 2 === 0;
+      if (d > 3800) return;
+      let k = 1; if (d < 800) k = clamp((d - 350) / 450, 0, 1); else if (d > 3200) k = 1 - (d - 3200) / 600;
+      const shooting = d > 800 && d < 3200, n = Math.floor((d - 800) / 260), ft = ((d - 800) % 260) / 260;
       for (const s of [-1, 1]) {
-        const x = s < 0 ? lerp(-b * 1.2, w * .04, k) : lerp(w + b * 1.2, w * .96, k), y = G.cy + b * .55 + (fire ? -b * .04 : 0);
-        ctx.save(); ctx.translate(x, y); if (s > 0) ctx.scale(-1, 1);
-        ctx.fillStyle = '#5DE0F0'; rr(0, -b * .14, b * .9, b * .26, b * .08); ctx.fill();
-        ctx.fillStyle = '#1D7FA0'; rr(b * .1, b * .1, b * .2, b * .32, b * .05); ctx.fill(); rr(b * .55, -b * .2, b * .5, b * .1, b * .04); ctx.fill();
-        ctx.fillStyle = CREAM; rr(b * .9, -b * .08, b * .18, b * .14, b * .03); ctx.fill();
-        if (fire) { ctx.fillStyle = 'rgba(140,240,255,.9)'; star(b * 1.25, -b * .01, b * .22, 6, d / 50, .35); ctx.strokeStyle = 'rgba(140,240,255,.7)'; ctx.lineWidth = b * .05; ctx.beginPath(); ctx.moveTo(b * 1.3, 0); ctx.lineTo(b * 2.6, -b * .3); ctx.stroke(); }
+        const mine = shooting && (n % 2 === (s < 0 ? 0 : 1)), rec = mine ? Math.max(0, 1 - ft * 3) : 0;
+        const gx = s < 0 ? lerp(-b * 1.5, w * .14, k) : lerp(w + b * 1.5, w * .86, k), gy = G.cy + b * .35;
+        ctx.save(); ctx.translate(gx, gy); ctx.scale(s < 0 ? 1 : -1, 1); ctx.rotate(-.12 - rec * .1); const sc = 1 - rec * .07; ctx.scale(sc, sc);
+        ctx.fillStyle = RUST; rr(-b * .22, b * .05, b * .26, b * .5, b * .08); ctx.fill();
+        ctx.fillStyle = MUS; rr(-b * .5, -b * .3, b * .95, b * .44, b * .15); ctx.fill();
+        ctx.fillStyle = '#B7820F'; rr(-b * .5, -b * .02, b * .95, b * .16, b * .08); ctx.fill();
+        ctx.fillStyle = CREAM; rr(-b * .32, -b * .42, b * .36, b * .13, b * .06); ctx.fill();
+        ctx.fillStyle = RUST; rr(-b * .44, -b * .22, b * .1, b * .1, b * .03); ctx.fill();
+        ctx.fillStyle = '#3A3326'; circ(b * .42, -b * .08, b * .23); ctx.fill();
+        ctx.fillStyle = CREAM; circ(b * .42, -b * .08, b * .17); ctx.fill();
+        ctx.fillStyle = INK; circ(b * .42, -b * .08, b * .1); ctx.fill();
         ctx.restore();
-        if (fire) { ctx.fillStyle = 'rgba(140,240,255,.35)'; for (let i = 0; i < 6; i++) { const px = (s < 0 ? w * .35 : w * .65) + (hsh(d / 160 + i) - .5) * b * 1.2, py = G.cy - b * .9 + hsh(i * 7 + d / 160) * b * .6; star(px, py, b * (.08 + .1 * hsh(i)), 5, i, .4); } }
+        if (mine && ft < .55) {
+          const mx = gx + (s < 0 ? 1 : -1) * b * .4, my = gy - b * .12, f = 1 - ft / .55;
+          ctx.fillStyle = 'rgba(244,236,218,' + (.95 * f) + ')'; star(mx, my, b * (.35 + .25 * (1 - f)), 8, n, .38);
+          ctx.fillStyle = 'rgba(233,169,27,' + (.9 * f) + ')'; star(mx, my, b * .2, 6, -n, .45);
+          for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + n, r = b * (.3 + .6 * (1 - f)); ctx.fillStyle = i % 2 ? 'rgba(244,236,218,' + f + ')' : 'rgba(194,102,45,' + f + ')'; rr(mx + Math.cos(a) * r, my + Math.sin(a) * r, b * .07, b * .04, b * .02); ctx.fill(); }
+          const px = lerp(mx, w / 2 + (s < 0 ? -1 : 1) * b * .6, ft), py = lerp(my, G.cy, ft), pr = b * (.06 + .5 * ft);
+          ctx.fillStyle = 'rgba(233,169,27,' + (.85 * f) + ')'; circ(px, py, pr); ctx.fill(); ctx.fillStyle = 'rgba(244,236,218,' + (.8 * f) + ')'; circ(px, py, pr * .55); ctx.fill();
+        }
       }
-      if (shooting) txt('PEW!', w / 2 + (Math.floor(d / 320) % 2 ? b * 1.4 : -b * 1.4), G.cy - b * 1.0, b * .3, '#8CF0FF');
     },
   };
   Object.assign(B.FX, FXP);
@@ -372,7 +406,8 @@ window.BKRPlus = (() => {
       'Favourite colour: yellow (the colour of your eyes and the Egyptian sun). Favourite football team: Al Ahly. Favourite places: Assiut (home) and Alexandria (the sea). ' +
       'Favourite food: koshari. Favourite drink: tea with mint. Favourite subject: science and robotics. Favourite animal: the cat (they also like sitting on desks). ' +
       'Favourite movie: WALL-E (another robot who hates waste). Your dream: to become Egypt\'s first Minister of Robotics. Your biggest fear: a low battery. ' +
-      'When asked about your favourites, answer with these and give a short, funny reason.';
+      'When asked about your favourites, answer with these and give a short, funny reason. ' +
+      'When you answer in Arabic, speak natural Egyptian colloquial like a friendly Egyptian teenager (for example: إزيك، تمام، ماشي، يا باشا، بص، أصل، عشان، دلوقتي، كده)، short sentences, no formal Arabic (no فصحى like سوف، لقد، إنني).';
   }
   const FAV = [
     { re: /favou?rite colou?r|what colou?r do you (like|love)|لونك المفضل|بتحب (انهي|اي|ايه) لون|لون(ك)? (المفضل|اللي بتحبه)/, en: 'Yellow, of course! Look at my eyes. Yellow is the colour of the sun, of happiness, and of a perfect plate of fries.', ar: 'الأصفر طبعًا! بص على عينيا. الأصفر لون الشمس والفرحة، ولون طبق بطاطس محمرة مظبوط.', emo: 'yellow' },
@@ -427,11 +462,12 @@ window.BKRPlus = (() => {
   async function snap(maxW) { const v = await cam(); const c = grab(v, maxW || 1280); return c; }
   async function takePhoto() {
     if (photoOpen || rec) return;
-    try { B.closeSheets(); await cam(); } catch (e) { await talk(L('I need the camera to take a photo.', 'محتاج الكاميرا عشان أصوّر.'), 'sad', 2000); return; }
+    useCam();
+    try { B.closeSheets(); await cam(); } catch (e) { doneCam(); await talk(L('I need the camera to take a photo.', 'محتاج الكاميرا عشان أصوّر.'), 'sad', 2000); return; }
     B.wake(); B.setMood('focused');
     await talk(L('Smile!', 'ابتسم!'), 'happy');
     B.setMood('focused'); await countdown(3);
-    const c = await snap(); flash(); B.setMood('joy', 2000);
+    const c = await snap(); doneCam(); flash(); B.setMood('joy', 2000);
     const blob = await toBlob(c); const url = URL.createObjectURL(blob);
     photoOpen = { blob, url };
     const o = openOv('dim', '<h3>' + L('Your photo', 'صورتك') + '</h3><img class="bx-media" src="' + url + '"><div class="bx-btns"><button class="red" data-a="del">🗑 ' + L('Delete', 'امسح') + '</button><button data-a="share">↗ ' + L('Share', 'شارك') + '</button><button class="fill" data-a="save">⬇ ' + L('Save', 'احفظ') + '</button></div>');
@@ -448,7 +484,8 @@ window.BKRPlus = (() => {
   }
   async function startVideo() {
     if (rec) return;
-    let v; try { B.closeSheets(); v = await cam(); } catch (e) { await talk(L('I need the camera to record.', 'محتاج الكاميرا عشان أسجّل.'), 'sad', 2000); return; }
+    useCam();
+    let v; try { B.closeSheets(); v = await cam(); } catch (e) { doneCam(); await talk(L('I need the camera to record.', 'محتاج الكاميرا عشان أسجّل.'), 'sad', 2000); return; }
     await talk(L('Recording! Say "stop" or tap the red button when you are done.', 'بسجّل! قول "ستوب" أو دوس الزرار الأحمر لما تخلص.'), 'focused');
     const st = new MediaStream(B.Cam.stream.getVideoTracks());
     let mic = null; try { mic = await navigator.mediaDevices.getUserMedia({ audio: true }); mic.getAudioTracks().forEach(t => st.addTrack(t)); } catch (e) {}
@@ -472,6 +509,7 @@ window.BKRPlus = (() => {
     clearInterval(r.tick); r.bar.remove(); S.follow = r.followWas; B.Follow.halt && B.Follow.halt();
     await new Promise(res => { r.mr.onstop = res; try { r.mr.stop(); } catch (e) { res(); } });
     if (r.mic) r.mic.getTracks().forEach(t => t.stop());
+    doneCam();
     const blob = new Blob(r.chunks, { type: r.mime.split(';')[0] }); const ext = /mp4/.test(r.mime) ? 'mp4' : 'webm';
     const url = URL.createObjectURL(blob);
     const o = openOv('dim', '<h3>' + L('Your video', 'الفيديو بتاعك') + '</h3><video class="bx-media" src="' + url + '" controls playsinline></video><div class="bx-btns"><button class="red" data-a="del">🗑 ' + L('Delete', 'امسح') + '</button><button data-a="share">↗ ' + L('Share', 'شارك') + '</button><button class="fill" data-a="save">⬇ ' + L('Save', 'احفظ') + '</button></div>');
@@ -500,11 +538,21 @@ window.BKRPlus = (() => {
   // =====================================================================
   // HAND GESTURES (✌️ photo, 👍 proud, ✋ stop / hello, 🤟 love, ☝️ idea, 👎 sad, ✊ game face)
   // =====================================================================
-  let handFollowUntil = 0, gHeld = { name: '', since: 0 }, gCool = 0;
-  async function startHands() { if (!window.BKRVision || BKRVision.handsRunning) return; try { const v = await cam(); await BKRVision.startHands(v, 4); } catch (e) { B.note && B.note('Hand gestures could not start: ' + e.message); } }
+  let hx = 0, hy = 0, handFollowUntil = 0, gHeld = { name: '', since: 0 }, gCool = 0;
+  async function startHands(rate) { if (!window.BKRVision) return; try { const v = await cam(); await BKRVision.startHands(v, rate || 4); } catch (e) { B.note && B.note('Hand gestures could not start: ' + e.message); } }
+  // "follow my hand": 30 seconds of turning toward the hand
+  let hfTimer = null, hfFollow = null;
+  async function handFollow(sec = 30) {
+    B.closeSheets(); clearTimeout(hfTimer);
+    if (hfFollow === null) { hfFollow = S.follow; useCam(); }
+    S.follow = true; handFollowUntil = performance.now() + sec * 1000; await startHands(8);
+    B.sysMsg(L('Show me your hand ✋ I will follow it.', 'وريني إيدك ✋ وهمشي وراها.'), 3500);
+    hfTimer = setTimeout(stopHandFollow, sec * 1000);
+  }
+  function stopHandFollow() { clearTimeout(hfTimer); handFollowUntil = 0; if (hfFollow !== null) { S.follow = hfFollow; hfFollow = null; B.Follow.halt && B.Follow.halt(); if (!(S.camOn && S.gestures) && window.BKRVision) BKRVision.stopHands(); else if (window.BKRVision) BKRVision.startHands(null, 4); doneCam(); } }
   function onHand(h) {
     const now = performance.now();
-    if (h.found && now < handFollowUntil) { B.Follow.onFace(h.x); B.gazeT = { x: clamp(-h.x * 1.1, -1, 1), y: clamp(h.y * .7, -1, 1) }; }
+    if (h.found && now < handFollowUntil) { hx = hx * .5 + h.x * .5; hy = hy * .5 + h.y * .5; B.Follow.onFace(hx); B.gazeT = { x: clamp(-hx * 1.15, -1, 1), y: clamp(hy * .7, -1, 1) }; }
     if (!S.gestures || !h.found || h.score < .6 || h.gesture === 'None') { gHeld = { name: '', since: 0 }; return; }
     if (gHeld.name !== h.gesture) { gHeld = { name: h.gesture, since: now }; return; }
     if (now - gHeld.since < 650 || now < gCool || busyNow()) return;
@@ -547,6 +595,7 @@ window.BKRPlus = (() => {
   async function loadFriends() { try { friends = await DB.all('friends'); } catch (e) { friends = []; } }
   async function newFriend() {
     if (friendFlow) return; friendFlow = { step: 'start' };
+    useCam();
     try {
       B.closeSheets(); await cam();
       await talk(L('A new friend? Yay! Welcome! Please stand in front of me so I can take your photo.', 'صاحب جديد؟ ياااي! أهلًا بيك! اقف قدامي عشان آخد لك صورة.'), 'joy');
@@ -589,15 +638,15 @@ window.BKRPlus = (() => {
       const f = { id: Date.now(), name, photo, desc: descs, t: Date.now() };
       await DB.put('friends', f); friends.push(f); greeted[f.id] = Date.now();
       await talk(L('Nice to meet you, ' + name + '! I will remember you.', 'اتشرفت بيك يا ' + name + '! هفتكرك.'), 'love', 3000);
-    } finally { friendFlow = null; closeOv(); }
+    } finally { friendFlow = null; closeOv(); doneCam(); }
   }
   async function whoIsThis() {
     if (!friends.length) return null;
-    try { await cam(); const d = await describe(await snap(640)); if (!d) return { none: true }; return bestMatch(d) || { unknown: true }; } catch (e) { return { error: e.message }; }
+    useCam(); try { await cam(); const d = await describe(await snap(640)); if (!d) return { none: true }; return bestMatch(d) || { unknown: true }; } catch (e) { return { error: e.message }; } finally { doneCam(); }
   }
   // recognise friends in the background (every few seconds, only when calm)
   setInterval(async () => {
-    if (!S.friendsOn || !friends.length || !window.BKRVision || !BKRVision.state.found || busyNow() || friendFlow || B.asleep) return;
+    if (!S.camOn || !S.friendsOn || !friends.length || !window.BKRVision || !BKRVision.state.found || busyNow() || friendFlow || B.asleep) return;
     try {
       const r = await whoIsThis(); if (!r || !r.f) return;
       const now = Date.now(); if (now - (greeted[r.f.id] || 0) < 20 * 60 * 1000) return;
@@ -632,7 +681,7 @@ window.BKRPlus = (() => {
   }
   let exploring = false;
   async function explore(full) {
-    if (exploring) return; exploring = true;
+    if (exploring) return; exploring = true; useCam();
     try {
       B.closeSheets(); await cam();
       if (!navigator.onLine) { await talk(L('I need the internet to understand what I see.', 'محتاج نت عشان أفهم أنا شايف إيه.'), 'nonet', 2500); return; }
@@ -659,7 +708,7 @@ window.BKRPlus = (() => {
       strip.querySelectorAll('.bx-chip').forEach((el, i) => { if (res.objects && res.objects[i]) el.textContent = res.objects[i]; });
       await talk(res.reply || L('Hmm, I am not sure what I see.', 'مش متأكد أنا شايف إيه.'), 'amazed', 3000);
       setTimeout(() => { if (ov === strip) closeOv(); }, 6000);
-    } finally { exploring = false; }
+    } finally { exploring = false; doneCam(); }
   }
 
   // =====================================================================
@@ -774,8 +823,8 @@ window.BKRPlus = (() => {
   let hgRaf = null, hgUnsub = null;
   async function startGame(key) {
     const def = GAMES[key]; if (!def) return;
-    endGame(true); B.closeSheets();
-    try { await ensureVision(20); } catch (e) { await talk(L('I need the camera and the internet (first time) for head games.', 'محتاج الكاميرا والنت (أول مرة) عشان ألعاب الراس.'), 'sad', 2500); return; }
+    endGame(true); B.closeSheets(); useCam();
+    try { await ensureVision(20); } catch (e) { doneCam(); await talk(L('I need the camera and the internet (first time) for head games.', 'محتاج الكاميرا والنت (أول مرة) عشان ألعاب الراس.'), 'sad', 2500); return; }
     const o = openOv('solid', '<canvas style="position:absolute;inset:0;width:100%;height:100%"></canvas>' +
       '<div style="position:absolute;top:8px;left:12px;right:12px;display:flex;align-items:center;gap:14px;font:600 14px ' + MONO + '">' +
       '<span style="font:20px ' + DISP + ';color:' + MUS + '">' + def.title + '</span><span id="hgLife" style="color:#F2A54A"></span><span style="flex:1"></span>' +
@@ -820,7 +869,7 @@ window.BKRPlus = (() => {
     hgRaf = requestAnimationFrame(loop);
   }
   function endGame(quiet) {
-    if (!HG.game) return false; const g = HG.game; HG.game = null; cancelAnimationFrame(hgRaf); closeOv();
+    if (!HG.game) return false; const g = HG.game; HG.game = null; cancelAnimationFrame(hgRaf); closeOv(); doneCam();
     if (window.BKRVision) BKRVision.setRate(S.follow ? 15 : 10);
     if (!quiet) talk(L('Game over! Good game.', 'خلصت اللعبة! لعبة حلوة.') + (g.score ? L(' Score ' + g.score + '.', ' النتيجة ' + g.score + '.') : ''), 'proud', 2000);
     return true;
@@ -880,8 +929,8 @@ window.BKRPlus = (() => {
       <button class="bx-x red">✕</button>
       <div style="position:absolute;top:12px;left:0;right:0;display:flex;justify-content:center;gap:26px;font:600 15px ${MONO}">
         <span>⏱ <b id="cSp">0</b> %</span><span>📏 <b id="cDi">--</b> cm</span><span id="cSt" style="color:${MUTED}"></span></div>
-      <div id="cJoy" style="position:absolute;left:6%;top:50%;transform:translateY(-40%);width:min(38vh,260px);height:min(38vh,260px);border-radius:50%;background:radial-gradient(circle,#16324a,#0b1a28);border:2px solid #244a6a;touch-action:none">
-        <div id="cKnob" style="position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;background:#5DE0F0;box-shadow:0 0 18px #5DE0F0"></div></div>
+      <div id="cJoy" style="position:absolute;left:6%;top:50%;transform:translateY(-40%);width:min(38vh,260px);height:min(38vh,260px);border-radius:50%;background:radial-gradient(circle,#2A251C,#14110C);border:2px solid #3A3326;touch-action:none">
+        <div id="cKnob" style="position:absolute;left:50%;top:50%;width:34%;height:34%;margin:-17% 0 0 -17%;border-radius:50%;background:${MUS};box-shadow:0 0 18px rgba(233,169,27,.7)"></div></div>
       <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-40%);text-align:center">
         <svg width="150" height="170" viewBox="0 0 150 170"><rect x="35" y="30" width="80" height="110" rx="16" fill="none" stroke="${CREAM}" stroke-width="3"/><rect x="50" y="10" width="50" height="34" rx="6" fill="${MUS}"/><rect x="58" y="19" width="12" height="16" fill="${INK}"/><rect x="80" y="19" width="12" height="16" fill="${INK}"/><rect x="22" y="45" width="13" height="80" rx="5" fill="${MUTED}"/><rect x="115" y="45" width="13" height="80" rx="5" fill="${MUTED}"/></svg>
         <div class="bx-btns" style="margin-top:8px"><button id="cTilt">📱 ${L('Tilt drive', 'سواقة بالميل')}</button><button id="cStop" class="red">■ STOP</button></div>
@@ -916,7 +965,7 @@ window.BKRPlus = (() => {
   // =====================================================================
   let picked = false, pickCool = 0, still = 0, mags = [];
   addEventListener('devicemotion', e => {
-    if (!S.pickup) return;
+    if (!S.pickup2) return;
     const a = e.accelerationIncludingGravity; if (!a || a.x == null) return;
     const now = performance.now(), m = Math.hypot(a.x, a.y, a.z);
     mags.push([now, m]); while (mags.length && now - mags[0][0] > 700) mags.shift();
@@ -963,7 +1012,8 @@ window.BKRPlus = (() => {
   // DREAMS while sleeping + drawing hook
   // =====================================================================
   function drawFace(c, t, G) {
-    if (!B.asleep) return;
+    sfxTick(t);
+    if (!B.asleep || !S.dreams2) return;
     const b = G.base, x = W() * .8, y = Math.max(b * .7, G.cy - b * .8), scene = Math.floor(t / 5000) % 5;
     c.fillStyle = 'rgba(244,236,218,.18)'; for (const [dx, dy, r] of [[-b * .9, b * .7, .06], [-b * .6, b * .45, .09]]) { circ(x + dx, y + dy, b * r); c.fill(); }
     c.fillStyle = 'rgba(244,236,218,.12)'; c.beginPath(); c.ellipse(x, y, b * .75, b * .48, 0, 0, Math.PI * 2); c.fill();
@@ -979,8 +1029,218 @@ window.BKRPlus = (() => {
     if (performance.now() - blT0 < 4000) return true;
     blT0 = performance.now(); B.wake(); B.setMood('blaster', 3700); B.chirp('angry');
     if (bodyOn()) { B.Body.send('B' + Math.min(S.speed, 50)); setTimeout(() => B.Body.send('S'), 260); }
-    let n = 0; const pew = setInterval(() => { n++; if (n > 12) { clearInterval(pew); return; } if (n > 2) B.chirp('surprised'); }, 170);
+    SFX.whoosh(); setTimeout(() => SFX.click(), 500);
+    for (let i = 0; i < 9; i++) setTimeout(() => SFX.pew(), 800 + i * 260);
+    setTimeout(() => SFX.whoosh(), 3200);
     return true;
+  }
+
+  // =====================================================================
+  // SOUND EFFECTS for the animations (soft, made in the app: no sound files)
+  // =====================================================================
+  const SFX = (() => {
+    let ac = null, out = null, nb = null;
+    function A() {
+      ac = B.AC || ac; if (!ac) return null;
+      if (ac.state === 'suspended') ac.resume().catch(() => {});
+      if (!out || out.context !== ac) { out = ac.createGain(); out.connect(ac.destination); }
+      out.gain.value = clamp((S.sfxVol == null ? 35 : S.sfxVol) / 100, 0, 1); return ac;
+    }
+    const allowed = force => force || S.sfxOn !== false;
+    function tone(f, d, type = 'sine', v = .5, f2 = null, delay = 0, force = false) {
+      const a = A(); if (!a || !allowed(force)) return; const t0 = a.currentTime + delay;
+      const o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0); if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t0 + d);
+      g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+      o.connect(g); g.connect(out); o.start(t0); o.stop(t0 + d + .03);
+    }
+    function nbuf(a) { if (nb && nb.sampleRate === a.sampleRate) return nb; nb = a.createBuffer(1, a.sampleRate, a.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; return nb; }
+    function noise(d, v = .4, ft = 'bandpass', f = 1000, f2 = null, q = 1, delay = 0, force = false) {
+      const a = A(); if (!a || !allowed(force)) return; const t0 = a.currentTime + delay;
+      const s = a.createBufferSource(); s.buffer = nbuf(a); const fl = a.createBiquadFilter(); fl.type = ft; fl.frequency.setValueAtTime(f, t0); if (f2) fl.frequency.exponentialRampToValueAtTime(f2, t0 + d); fl.Q.value = q;
+      const g = a.createGain(); g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + .01); g.gain.exponentialRampToValueAtTime(.0001, t0 + d);
+      s.connect(fl); fl.connect(g); g.connect(out); s.start(t0); s.stop(t0 + d + .03);
+    }
+    return {
+      pew() { tone(1300, .13, 'square', .09, 240); noise(.07, .06, 'highpass', 3000); },
+      whoosh() { noise(.35, .16, 'bandpass', 300, 2200, .8); },
+      click() { noise(.03, .25, 'highpass', 2500); },
+      pop() { noise(.09, .5, 'lowpass', 1800); tone(320, .14, 'sine', .35, 90); },
+      chew() { noise(.06, .14, 'lowpass', 600); },
+      slurp() { noise(.5, .16, 'bandpass', 500, 1600, 4); },
+      type() { noise(.025, .14, 'highpass', 2000 + Math.random() * 1500); },
+      beep(f = 1200) { tone(f, .1, 'square', .07); },
+      chime() { [880, 1320, 1760].forEach((f, i) => tone(f, .5, 'sine', .16, null, i * .09)); },
+      magic() { [1047, 1319, 1568, 2093].forEach((f, i) => tone(f, .4, 'triangle', .13, null, i * .06)); noise(.6, .05, 'highpass', 6000); },
+      poof() { noise(.5, .3, 'lowpass', 900, 200); },
+      boom() { noise(.7, .5, 'lowpass', 500, 80); tone(70, .6, 'sine', .45, 35); },
+      bubble() { tone(300 + Math.random() * 300, .08, 'sine', .16, 900 + Math.random() * 400); },
+      cheer() { noise(1.4, .2, 'bandpass', 1200, 900, .6); tone(110, .15, 'sine', .45, 60); tone(110, .15, 'sine', .45, 60, .35); },
+      shutter() { noise(.03, .3, 'highpass', 3000); noise(.04, .22, 'highpass', 2500, null, 1, .07); },
+      heart() { tone(660, .25, 'sine', .18); tone(880, .35, 'sine', .16, null, .15); },
+      melody() { [587, 659, 698, 659, 587, 523].forEach((f, i) => tone(f, .28, 'triangle', .15, null, i * .18)); },
+      space() { tone(1600, .08, 'sine', .09); tone(1200, .08, 'sine', .09, null, .12); tone(1800, .12, 'sine', .09, null, .24); },
+      giggle() { [700, 800, 700, 850].forEach((f, i) => tone(f, .08, 'triangle', .13, f * 1.2, i * .1)); },
+      sad() { tone(500, .6, 'triangle', .13, 250); },
+      up() { tone(400, .25, 'sine', .15, 1100); },
+      down() { tone(700, .5, 'sine', .13, 220); },
+      jingle() { [523, 659, 784, 1047].forEach((f, i) => tone(f, .25, 'triangle', .15, null, i * .12)); },
+      achoo() { noise(.12, .13, 'bandpass', 800, null, 2); noise(.4, .35, 'bandpass', 1500, 500, 1, .5); },
+      kick() { tone(150, .25, 'sine', .7, 45, 0, true); }, snare() { noise(.15, .3, 'bandpass', 1800, null, .7, 0, true); }, hat() { noise(.04, .12, 'highpass', 7000, null, 1, 0, true); },
+    };
+  })();
+  // sound when an animation starts, and small sounds inside the looping modes
+  const START_SFX = { gum: 'chew', programmer: 'type', pharaoh: 'melody', astronaut: 'space', ahly: 'cheer', snorkel: 'bubble', magician: 'magic', scientist: 'bubble', press: 'shutter', koshari: 'chew', tea: 'slurp', yellow: 'chime', places: 'chime', person: 'heart',
+    laugh: 'giggle', giggle: 'giggle', love: 'heart', cry: 'sad', surprised: 'up', shocked: 'up', amazed: 'up', terrified: 'up', yawn: 'down', win: 'jingle', party: 'jingle', lose: 'sad', heartbreak: 'sad', mindblown: 'boom',
+    sneeze: 'achoo', idea: 'chime', thanks: 'heart', kiss: 'heart', angel: 'chime', money: 'jingle', excited: 'up', proud: 'jingle', birthday: 'jingle', hello: 'chime', glitch: 'beep', error: 'beep', restart: 'beep', broken: 'poof', fullbat: 'up', lowbat: 'down' };
+  let sfxMood = null, sfxLast = 0, lastAct = 0;
+  addEventListener('pointerdown', () => { lastAct = performance.now(); }, true);
+  function sfxTick(t) {
+    const m = B.mood;
+    if (B.mode !== 'idle') lastAct = t;
+    // only when it was asked for (a command, a reply, a tap) — not for the idle moods he does on his own
+    if (m !== sfxMood) { sfxMood = m; const k = START_SFX[m]; if (k && !B.asleep && t > 4000 && t - lastAct < 6000) SFX[k](); }
+    const cross = (P, at) => { const a = (sfxLast % P) / P, b2 = (t % P) / P; return b2 >= a ? (a < at && b2 >= at) : (a < at || b2 >= at); };
+    if (sfxLast) {
+      if (m === 'gum') { if (cross(8000, .7)) SFX.pop(); if (ph(t, 8000) < .25 && cross(600, .5)) SFX.chew(); if (cross(8000, .9)) SFX.giggle(); }
+      else if (m === 'programmer') { const p = ph(t, 8000); if (p < .6 && cross(130, .5) && Math.random() < .6) SFX.type(); if (cross(8000, .6)) SFX.beep(420); if (cross(8000, .85)) SFX.chime(); }
+      else if (m === 'magician') { if (cross(7000, .62)) SFX.poof(); if (cross(7000, .76)) SFX.magic(); }
+      else if (m === 'scientist') { if (ph(t, 7000) < .7 && cross(900, .5)) SFX.bubble(); if (cross(7000, .75)) SFX.boom(); }
+      else if (m === 'snorkel') { if (cross(1300, .3)) SFX.bubble(); }
+      else if (m === 'astronaut') { if (cross(4000, .1)) SFX.space(); }
+      else if (m === 'press') { if (cross(700, .02)) { const s0 = Math.floor(t / 700) * 3; if ([0, 1, 2].some(i => hsh(s0 + i) > .55)) SFX.shutter(); } }
+      else if (m === 'koshari') { if (cross(2600, .68)) SFX.chew(); if (cross(2600, .8)) SFX.chew(); }
+      else if (m === 'tea') { if (cross(3200, .5)) SFX.slurp(); }
+      else if (m === 'ahly') { if (cross(6000, .05)) SFX.cheer(); }
+      else if (m === 'pharaoh') { if (cross(9000, .05)) SFX.melody(); }
+    }
+    sfxLast = t;
+  }
+
+  // =====================================================================
+  // BUILT-IN BEAT: "let's dance" with no songs on the phone
+  // =====================================================================
+  const Beat = (() => {
+    let tm = null, step = 0, until = 0;
+    function start(sec = 30) {
+      stop(true); step = 0; until = performance.now() + sec * 1000; B.wake(); B.setMood('dance');
+      tm = setInterval(() => {
+        if (performance.now() > until) { stop(); return; }
+        const s = step % 8; if (s === 0 || s === 4) SFX.kick(); if (s === 2 || s === 6) SFX.snare(); SFX.hat();
+        if (s % 2 === 0) { B.bounce = 1; if (S.danceMotors && bodyOn()) B.Body.send(s % 4 === 0 ? 'A150,30' : 'A30,150'); }
+        step++;
+      }, 60000 / 112 / 2);
+    }
+    function stop(quiet) { if (!tm) return; clearInterval(tm); tm = null; if (S.danceMotors && bodyOn()) { B.Body.send('S'); B.Body.send('A20,20'); } if (!quiet && B.mood === 'dance') B.setMood('neutral'); }
+    return { start, stop, get on() { return !!tm; } };
+  })();
+
+  // =====================================================================
+  // ONE WORD = ONE ANIMATION ("smile", "ابتسم", "show me the pharaoh"…)
+  // =====================================================================
+  const MAN = {
+    happy: ['smile', 'be happy', 'ابتسم', 'انبسط'], joy: ['be very happy', 'فرحان'], laugh: ['laugh', 'اضحك'], love: ['i love you', 'بحبك'], shy: ['be shy', 'اتكسف'],
+    sad: ['be sad', 'ازعل', 'زعلان'], cry: ['cry', 'عيط'], angry: ['get angry', 'be angry', 'اتعصب'], surprised: ['be surprised', 'اتفاجئ', 'اتخض'], shocked: ['be shocked', 'اتصدم'],
+    scared: ['be scared', 'خاف'], thinking: ['think', 'فكر'], curious: ['be curious', 'فضولي'], confused: ['be confused', 'اتلخبط'], wink: ['wink', 'غمز'], cool: ['be cool', 'روش'],
+    sleepy: ['be sleepy', 'نعسان'], yawn: ['yawn', 'اتثاوب', 'اتتاوب'], dizzy: ['be dizzy', 'دوخ'], hungry: ['be hungry', 'جعان'], thirsty: ['be thirsty', 'عطشان'], eyeroll: ['roll your eyes', 'قلب عينك'],
+    mischief: ['stick out your tongue', 'طلع لسانك'], kiss: ['blow a kiss', 'ابعت بوسه'], hug: ['hug', 'hug me', 'حضن', 'احضني'], salute: ['salute', 'اعمل تحيه'], proud: ['be proud', 'افتخر'],
+    excited: ['be excited', 'اتحمس'], bored: ['be bored', 'ازهق', 'زهقان'], party: ['party', 'party time', 'احتفل'], sing: ['sing', 'غني'], peek: ['peek', 'peekaboo', 'بص من ورا'], hide: ['hide', 'استخبي', 'استخبى'],
+    angel: ['be an angel', 'ملاك'], devil: ['be a devil', 'شقي'], money: ['money', 'فلوس'], yellow: ['yellow', 'اصفر'], glitch: ['glitch', 'هنج'], broken: ['broken', 'اتكسر'], restart: ['restart', 'اعمل ريستارت'],
+    mindblown: ['mind blown', 'دماغك انفجرت'], sneeze: ['sneeze', 'اعطس'], koshari: ['eat koshari', 'كل كشري'], tea: ['drink tea', 'اشرب شاي'], win: ['you win', 'كسبت'], lose: ['you lose', 'خسرت'],
+    amazed: ['be amazed', 'wow', 'انبهر'], focused: ['focus', 'be focused', 'ركز معايا'], ready: ['game face', 'get ready', 'استعد'], research: ['research mode', 'ابحث'], hot: ['be hot', 'حران'], cold: ['be cold', 'بردان'],
+  };
+  const PHR = new Map();
+  const nrm = s => B.Memory.norm(String(s).replace(/\(.*?\)/g, ' ')).replace(/\s+/g, ' ').trim();
+  function buildCommands() {
+    PHR.clear();
+    for (const [k, list] of Object.entries(MAN)) if (B.EX[k]) list.forEach(p => PHR.set(nrm(p), { k, bare: true }));
+    B.X.forEach(x => { for (const p of [x.k, x.en, x.ar]) { const n = nrm(p); if (n && !PHR.has(n)) PHR.set(n, { k: x.k, bare: false }); } });
+  }
+  function cmdKey(u) {
+    let x = u.replace(/^(bkr|baker|بكر|يا بكر) /, '').replace(/^(please|لو سمحت) /, '').trim();
+    const hit = PHR.get(x); if (hit && hit.bare) return hit.k;
+    let y = x.replace(/^(show me|show|do|make|give me|be|let me see|وريني|اعمل|اعملي|اعملنا|وش|خليك) /, '').replace(/^(the|a|an|your|ال) /, '').replace(/ (face|mode|please|animation)$/, '').trim();
+    const h2 = y !== x ? PHR.get(y) : null; if (h2) return h2.k;
+    return null;
+  }
+  let showT = [];
+  function playSequence(keys) { showT.forEach(clearTimeout); showT = []; keys.forEach((k, i) => showT.push(setTimeout(() => { B.wake(); B.setMood(k, i === keys.length - 1 ? 6000 : 2600); }, i * 2600))); }
+  function matchCommands(t) {
+    if (!PHR.size) buildCommands();
+    const whole = cmdKey(t); if (whole) return [whole];
+    const parts = t.split(/\s+(?:and then|then|and|ثم|بعدين)\s+|\s+و(?=\S)|،|,/).map(s => s.trim()).filter(Boolean);
+    if (parts.length > 1) { const ks = parts.map(cmdKey); if (ks.every(Boolean)) return ks; }
+    return null;
+  }
+  function commandRows() {
+    if (!PHR.size) buildCommands();
+    return B.X.map(x => { const m = MAN[x.k] || []; const en = m.filter(p => !/[؀-ۿ]/.test(p)); const ar = m.filter(p => /[؀-ۿ]/.test(p));
+      return { k: x.k, en: (en.length ? en.join(' / ') : 'show me ' + x.en.toLowerCase().replace(/\(.*?\)/, '').trim()), ar: (ar.length ? ar.join(' / ') : 'وريني ' + x.ar.replace(/\(.*?\)/, '').trim()), name: x.en, cat: x.c }; });
+  }
+
+  // =====================================================================
+  // ARABIC VOICE with ElevenLabs (English keeps the voice you have now)
+  // every Arabic sentence is saved on the phone, so repeats cost nothing and work offline
+  // =====================================================================
+  const VDB = (() => {
+    let db = null;
+    const open = () => db ? Promise.resolve(db) : new Promise((res, rej) => { const r = indexedDB.open('bkr-voice', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => { db = r.result; res(db); }; r.onerror = () => rej(r.error); });
+    const get = async k => { const d = await open(); return new Promise(res => { const q = d.transaction('a').objectStore('a').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); };
+    const put = async (k, v) => { const d = await open(); return new Promise(res => { const t = d.transaction('a', 'readwrite'); t.objectStore('a').put(v, k); t.oncomplete = res; t.onerror = res; }); };
+    return { get, put };
+  })();
+  async function elevenBuf(text, ac) {
+    const key = S.elVoice + '|' + S.elModel + '|' + text;
+    let bytes = null; try { bytes = await VDB.get(key); } catch (e) {}
+    if (!bytes) {
+      if (!navigator.onLine) throw new Error('offline');
+      const r = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(S.elVoice) + '?output_format=mp3_44100_128', {
+        method: 'POST', headers: { 'xi-api-key': S.elKey, 'Content-Type': 'application/json', 'Accept': 'audio/mpeg' },
+        body: JSON.stringify({ text, model_id: S.elModel, voice_settings: { stability: .6, similarity_boost: .75, style: 0, use_speaker_boost: true } }) });
+      if (!r.ok) throw new Error('ElevenLabs ' + r.status + ': ' + (await r.text()).slice(0, 140));
+      bytes = await r.arrayBuffer(); try { await VDB.put(key, bytes); } catch (e) {}
+    }
+    return await ac.decodeAudioData(bytes.slice(0));
+  }
+
+  // =====================================================================
+  // TEST PANEL IN TABS
+  // =====================================================================
+  function buildTabs(extra) {
+    const demo = $('demo'); if (!demo || demo.querySelector('.bx-tabs')) return;
+    const head = demo.querySelector('.sh');
+    const tabs = [['games', '🎮 Games'], ['anim', '😀 Animations'], ['people', '🙋 People'], ['features', '📷 Features'], ['robot', '🤖 Robot'], ['cmds', '🗣 Commands']];
+    const bar = document.createElement('div'); bar.className = 'grid bx-tabs'; bar.style.cssText = 'position:sticky;top:0;z-index:2;background:inherit;padding:6px 0';
+    const panes = {}; tabs.forEach(([k]) => { const p = document.createElement('div'); p.dataset.pane = k; panes[k] = p; });
+    let cur = null;
+    [...demo.children].forEach(el => {
+      if (el === head) return;
+      if (el.classList.contains('sub')) { const tx = el.textContent.toLowerCase(); cur = /game/.test(tx) ? 'games' : /express|talk|animation/.test(tx) ? 'anim' : 'robot'; if (/express/.test(tx)) el.textContent = 'Animations (' + B.X.length + ')'; }
+      if (el.dataset && el.dataset.tab) { panes[el.dataset.tab].append(el); return; }
+      panes[cur || 'robot'].append(el);
+    });
+    (extra || []).forEach(([tab, el]) => { if (tab === 'games') panes.games.prepend(el); else panes[tab].append(el); });
+    const show = k => { tabs.forEach(([t]) => { panes[t].hidden = t !== k; }); bar.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.t === k)); try { localStorage.setItem('bkr-tab', k); } catch (e) {} if (k === 'cmds') fillCmds(panes.cmds); };
+    tabs.forEach(([k, l]) => { const b = document.createElement('button'); b.className = 'pill'; b.dataset.t = k; b.textContent = l; b.onclick = () => show(k); bar.append(b); });
+    head.after(bar); let last = bar; tabs.forEach(([k]) => { last.after(panes[k]); last = panes[k]; });
+    let saved = 'anim'; try { saved = localStorage.getItem('bkr-tab') || 'anim'; } catch (e) {}
+    show(panes[saved] ? saved : 'anim');
+  }
+  function fillCmds(p) {
+    if (p.dataset.done) return; p.dataset.done = '1';
+    const rows = commandRows();
+    const fixed = [
+      ['Let\'s study', 'يلا نذاكر', 'study'], ['Let\'s dance', 'ارقص / يلا نرقص', 'dance + music'], ['Bubble gum', 'لبانة', 'gum'], ['Pen mode', 'القلم', 'pen'], ['Programmer mode', 'وضع المبرمج', 'programmer'],
+      ['Press conference', 'مؤتمر صحفي', 'press'], ['Interview demo', 'ديمو المؤتمر', 'journalist + answer'], ['Pharaoh', 'فرعون', 'pharaoh'], ['Astronaut', 'رائد فضاء', 'astronaut'], ['Al Ahly', 'الأهلي', 'ahly'],
+      ['Snorkel', 'غطس', 'snorkel'], ['Magician', 'ساحر', 'magician'], ['Scientist', 'عالم', 'scientist'], ['Take a photo', 'خد صورة / صورني', 'photo'], ['Record a video', 'سجل فيديو', 'video'],
+      ['We have a new friend', 'عندنا صاحب جديد', 'new friend'], ['Who am I?', 'أنا مين؟', 'recognise'], ['Explore', 'استكشف', '360° look'], ['What do you see?', 'شايف إيه؟', 'look'], ['Desk mode', 'وضع المكتب', 'clock'],
+      ['Controller', 'وضع التحكم', 'drive'], ['Follow my hand', 'تابع إيدي', 'hand follow'], ['Head games / Snake / Flappy bird…', 'ألعاب الراس / التعبان…', 'games'], ['Let\'s play', 'يلا نلعب', 'voice games'], ['End game', 'انهي اللعبة', 'end'],
+      ['Smile and laugh and wink', 'ابتسم واضحك وغمز', 'a show: one after the other'],
+    ];
+    let h = '<div class="sub">Main commands</div><table style="width:100%;border-collapse:collapse;font-size:13px">';
+    const tr = (a, b2, c) => '<tr><td style="padding:5px;border-bottom:1px solid #3A3326">' + a + '</td><td style="padding:5px;border-bottom:1px solid #3A3326;direction:rtl;text-align:right">' + b2 + '</td><td style="padding:5px;border-bottom:1px solid #3A3326;color:#A99F8A">' + c + '</td></tr>';
+    fixed.forEach(r => h += tr(r[0], r[1], r[2])); h += '</table><div class="sub">Every animation (' + rows.length + ')</div><table style="width:100%;border-collapse:collapse;font-size:13px">';
+    rows.forEach(r => h += tr(r.en, r.ar, r.name)); h += '</table>';
+    p.innerHTML = h;
   }
 
   // =====================================================================
@@ -998,7 +1258,11 @@ window.BKRPlus = (() => {
     ['scientist', /scientist|lab mode|experiment|science mode/, /عالم|المعمل|تجربه/, ['Science time! Nothing can go wrong… right?', 'وقت العلوم! مفيش حاجة هتبوظ… صح؟']],
   ];
   function local(text, t, ar) {
+    lastAct = performance.now();
     // flows that are waiting for a word
+    if (Beat.on && /\b(stop|enough)\b|(وقف|خلاص|كفايه|بطل)/.test(t)) { Beat.stop(); return R(L('Okay, music off.', 'تمام، وقفت المزيكا.', ar), 'content'); }
+    if (handFollowUntil > performance.now() && /\b(stop|enough)\b|(وقف|خلاص|كفايه)/.test(t)) { stopHandFollow(); return R(L('Okay, I stopped.', 'تمام، وقفت.', ar), 'neutral'); }
+    if (/\b(dance|let'?s dance)\b/.test(t) && !/(stop|don'?t)/.test(t) || /(ارقص|نرقص)/.test(t)) { if (!B.Music.list().length) return R(L('Let\'s dance!', 'يلا نرقص!', ar), 'dance', { hold: -1, after: () => Beat.start(30) }); }
     if (HG.game && /\b(end|stop|exit|quit|finish|close|and)( the)? game\b|^stop$|^exit$|game over/.test(t) || HG.game && /(خلاص|انهي اللعبه|اقفل اللعبه|كفايه)/.test(t)) { endGame(true); return R(L('Game over! Good game.', 'خلصت اللعبة! لعبة حلوة.', ar), 'proud'); }
     if (rec && /stop|ستوب|وقف|خلاص/.test(t)) { stopVideo(); return R(L('Stopped recording.', 'وقفت التسجيل.', ar), 'happy'); }
     if (photoOpen && /\b(save|keep)\b|(احفظ|خليها)/.test(t)) { setTimeout(() => photoDone(true), 50); return R(L('Okay!', 'ماشي!', ar), 'happy'); }
@@ -1027,7 +1291,7 @@ window.BKRPlus = (() => {
     // desk mode & controller
     if (/desk mode|clock mode|show (me )?the (clock|time)|study clock/.test(t) || /(وضع المكتب|اعرض الساعه|وريني الساعه)/.test(t)) return R(L('Desk mode. I\'ll keep the time for you.', 'وضع المكتب. هعرضلك الساعة.', ar), 'content', { after: deskMode });
     if (/controller|remote control|drive mode|let me drive|rc mode/.test(t) || /(وضع التحكم|ريموت|اسوقك|عايز اسوق|سواقه|سوقني)/.test(t)) return R(L('You drive! Be gentle with me.', 'إنت اللي هتسوق! براحة عليا.', ar), 'excited', { after: controller });
-    if (/follow my hand/.test(t) || /(تابع ايدي|امشي ورا ايدي)/.test(t)) { handFollowUntil = performance.now() + 30000; startHands(); return R(L('Okay! Show me your hand, I will follow it.', 'ماشي! وريني إيدك وهمشي وراها.', ar), 'focused'); }
+    if (/follow my hand/.test(t) || /(تابع ايدي|امشي ورا ايدي)/.test(t)) return R(L('Okay! Show me your hand, I will follow it.', 'ماشي! وريني إيدك وهمشي وراها.', ar), 'focused', { after: () => handFollow(30) });
     if (/\bweather\b/.test(t) || /(الجو|الطقس|درجه الحراره)/.test(t)) return { reply: '', emotion: 'thinking', action: { type: 'none' }, after: async () => { const r = await weather(ar); talk(r.reply, r.emotion, 3000); } };
     // press conference
     if (/future of robotics|robots? in egypt|robotics in egypt/.test(t) || /(مستقبل الروبوتات|الروبوتات في مصر)/.test(t)) return R(ar ? PRESS_ANSWER_AR : PRESS_ANSWER_EN, 'press', { hold: -1 });
@@ -1039,6 +1303,9 @@ window.BKRPlus = (() => {
     // favourites & evaluator questions
     for (const f of FAV) if (f.re.test(t)) return R(ar ? f.ar : f.en, f.emo, { hold: 7000 });
     for (const q of QA) if (q.re.test(t)) return R(ar ? q.ar : q.en, q.emo, { hold: 4500 });
+    // one word = one animation, several words = a little show
+    const ks = matchCommands(t);
+    if (ks) return ks.length === 1 ? R('', ks[0], { hold: 6000 }) : R('', ks[0], { after: () => playSequence(ks) });
     return null;
   }
 
@@ -1049,33 +1316,55 @@ window.BKRPlus = (() => {
     const sv = $('saveBtn'); if (sv && !$('bxSet')) {
       const box = document.createElement('div'); box.id = 'bxSet';
       const row = (k, label) => '<div class="row"><span>' + label + '</span><input type="checkbox" data-bx="' + k + '"' + (S[k] ? ' checked' : '') + '></div>';
-      box.innerHTML = '<div class="sub">Camera, friends &amp; more (v5)</div>' +
+      const num = (k, label, min, max, step, unit) => '<div class="row"><span>' + label + '</span><span class="inline"><input type="number" data-bxn="' + k + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + S[k] + '" style="width:90px"> ' + unit + '</span></div>';
+      box.innerHTML = '<div class="sub">Camera (v7)</div>' +
+        row('camOn', 'Camera on: eyes follow me, gestures, friends (uses more battery)') + row('flipX', 'Flip left / right (if tracking goes the wrong way)') +
         row('gestures', 'Hand gestures (✌️ photo, 👍, ✋ stop, 🤟)') + row('friendsOn', 'Recognise my friends and greet them') + row('smileBack', 'Smile back when I smile') +
-        row('pickup', 'React when the robot is picked up') + row('backAway', 'Back away when I come too close (body)') +
-        '<div class="row"><span>Time for a 90° turn (Explore)</span><span class="inline"><input type="number" data-bxn="turn90" min="200" max="4000" step="50" value="' + S.turn90 + '" style="width:90px"> ms <button class="btn" id="bxT90">Test</button></span></div>' +
-        '<div class="row"><span>Kid mode speed limit (controller)</span><span class="inline"><input type="number" data-bxn="kidSpeed" min="20" max="100" step="5" value="' + S.kidSpeed + '" style="width:80px"> %</span></div>' +
+        '<p class="note">Photos, videos, games, Explore and new friends switch the camera on by themselves while they need it.</p>' +
+        '<div class="sub">Extras (v7)</div>' +
+        row('sfxOn', 'Sound effects with the animations') + num('sfxVol', 'Sound effects volume', 5, 100, 5, '%') +
+        row('dreams2', 'Dreams while sleeping') + row('pickup2', 'React when the robot is picked up') + row('backAway', 'Back away when I come too close (body)') +
+        num('turn90', 'Time for a 90° turn (Explore)', 200, 4000, 50, 'ms <button class="btn" id="bxT90">Test</button>') + num('kidSpeed', 'Kid mode speed limit (controller)', 20, 100, 5, '%') +
+        '<div class="sub">Arabic voice · ElevenLabs (v7)</div>' +
+        '<div class="field"><label>ElevenLabs key (stays on this phone)</label><input type="password" data-bxs="elKey" value="" placeholder="' + (S.elKey ? '•••••• saved' : 'paste your key') + '" autocomplete="off"></div>' +
+        '<div class="field"><label>Voice ID</label><input data-bxs="elVoice" value="' + S.elVoice + '"></div>' +
+        '<div class="field"><label>Model</label><select data-bxs="elModel"><option value="eleven_multilingual_v2">Multilingual v2 (best Arabic)</option><option value="eleven_flash_v2_5">Flash v2.5 (faster, half the credits)</option></select></div>' +
+        '<div class="inline"><button class="btn" id="bxElTest">Test Arabic voice</button><button class="btn" id="bxElClear">Remove key</button></div>' +
+        '<p class="note">Only Arabic replies use it; English keeps your current voice. The robot effect is added on top. Every Arabic sentence is saved on the phone, so repeated lines cost nothing and also work offline. Without a key BKR uses the normal voice.</p>' +
         '<p class="note">Put a picture called <b>ahly.png</b> next to index.html on GitHub and BKR shows it when he talks about Al Ahly.</p>';
       sv.parentElement.before(box);
-      box.querySelectorAll('[data-bx]').forEach(el => el.onchange = () => { S[el.dataset.bx] = el.checked; B.saveS(); if (el.dataset.bx === 'gestures' && el.checked) startHands(); if (el.dataset.bx === 'gestures' && !el.checked && window.BKRVision) BKRVision.stopHands(); });
+      box.querySelector('[data-bxs=elModel]').value = S.elModel;
+      box.querySelectorAll('[data-bx]').forEach(el => el.onchange = () => {
+        S[el.dataset.bx] = el.checked; B.saveS(); const k = el.dataset.bx;
+        if (k === 'camOn' || k === 'gestures') { if (!S.camOn || !S.gestures) { if (window.BKRVision && !handFollowUntil) BKRVision.stopHands(); } B.Cam.ensureForTracking(); }
+      });
       box.querySelectorAll('[data-bxn]').forEach(el => el.onchange = () => { S[el.dataset.bxn] = +el.value; B.saveS(); });
+      box.querySelectorAll('[data-bxs]').forEach(el => el.onchange = () => { const v = el.value.trim(); if (el.dataset.bxs === 'elKey' && !v) return; S[el.dataset.bxs] = v; B.saveS(); if (el.dataset.bxs === 'elKey') { el.value = ''; el.placeholder = '•••••• saved'; } });
       $('bxT90').onclick = () => { B.closeSheets(); turn(1, S.turn90); };
+      $('bxElTest').onclick = async () => { const k = box.querySelector('[data-bxs=elKey]'); if (k.value.trim()) { S.elKey = k.value.trim(); B.saveS(); k.value = ''; k.placeholder = '•••••• saved'; } if (!S.elKey) { B.sysMsg('Paste an ElevenLabs key first.', 3000); return; } B.closeSheets(); await talk('أهلًا! أنا بكر، روبوت مصري معمول في أسيوط.', 'happy', 1500); };
+      $('bxElClear').onclick = () => { S.elKey = ''; B.saveS(); const k = box.querySelector('[data-bxs=elKey]'); k.placeholder = 'paste your key'; B.sysMsg('ElevenLabs key removed.', 2500); };
     }
     const demo = $('demo'); if (demo && !$('bxTest')) {
-      const box = document.createElement('div'); box.id = 'bxTest';
       const btn = (id, label) => '<button class="pill" data-bxa="' + id + '">' + label + '</button>';
-      box.innerHTML = '<div class="sub">Camera &amp; friends</div><div class="grid">' + btn('photo', '📸 Take a photo') + btn('video', '🎥 Record video') + btn('gallery', '🖼 Gallery') + btn('friend', '🙋 New friend') + btn('friends', '👥 Friends') + btn('explore', '🧭 Explore 360°') + btn('look', '👀 What do you see') + '</div>' +
-        '<div class="sub">Head &amp; face games</div><div class="grid">' + btn('snake', 'Snake') + btn('flappy', 'Flappy BKR') + btn('breakout', 'Breakout') + btn('stare', 'Staring contest') + btn('copy', 'Copy my face') + btn('dodge', 'Dodge') + '</div>' +
-        '<div class="sub">Show</div><div class="grid">' + btn('interview', '🎤 Interview demo') + btn('desk', '🕒 Desk clock') + btn('ctl', '🎮 Phone controller') + btn('blaster', '🔫 Blasters') + btn('hand', '✋ Follow my hand') + '</div>';
-      demo.querySelector('.sh').after(box);
-      const act = { photo: takePhoto, video: startVideo, gallery, friend: newFriend, friends: friendsList, explore: () => explore(true), look: () => explore(false), interview: interviewDemo, desk: deskMode, ctl: controller, blaster: () => { B.closeSheets(); blaster(); }, hand: () => { B.closeSheets(); handFollowUntil = performance.now() + 30000; startHands(); B.sysMsg('Show me your hand ✋', 3000); } };
+      const sec = (tab, title, html) => { const d = document.createElement('div'); d.dataset.tab = tab; d.innerHTML = '<div class="sub">' + title + '</div><div class="grid">' + html + '</div>'; return [tab, d]; };
+      const extra = [
+        sec('games', 'Head &amp; face games', btn('snake', 'Snake') + btn('flappy', 'Flappy BKR') + btn('breakout', 'Breakout') + btn('stare', 'Staring contest') + btn('copy', 'Copy my face') + btn('dodge', 'Dodge')),
+        sec('people', 'Friends', btn('friend', '🙋 New friend') + btn('friends', '👥 My friends') + btn('who', '❓ Who am I?')),
+        sec('features', 'Camera', btn('photo', '📸 Take a photo') + btn('video', '🎥 Record video') + btn('gallery', '🖼 Gallery') + btn('explore', '🧭 Explore 360°') + btn('look', '👀 What do you see') + btn('hand', '✋ Follow my hand')),
+        sec('features', 'Show', btn('interview', '🎤 Interview demo') + btn('desk', '🕒 Desk clock') + btn('ctl', '🎮 Phone controller') + btn('blaster', '💥 Blasters') + btn('beat', '🥁 Dance beat')),
+      ];
+      extra[0][1].id = 'bxTest';
+      const act = { photo: takePhoto, video: startVideo, gallery, friend: newFriend, friends: friendsList, who: async () => { B.closeSheets(); const r = await whoIsThis(); talk(r && r.f ? L('You are ' + r.f.name + '!', 'إنت ' + r.f.name + '!') : L('I don\'t know you yet.', 'لسه معرفكش.'), r && r.f ? 'joy' : 'curious', 2500); },
+        explore: () => explore(true), look: () => explore(false), interview: interviewDemo, desk: deskMode, ctl: controller, blaster: () => { B.closeSheets(); blaster(); }, hand: () => handFollow(30), beat: () => { B.closeSheets(); Beat.on ? Beat.stop() : Beat.start(30); } };
       Object.keys(GAMES).forEach(k => act[k] = () => startGame(k));
-      box.querySelectorAll('[data-bxa]').forEach(b => b.onclick = () => { const f = act[b.dataset.bxa]; if (f) f(); });
+      extra.forEach(([, el]) => el.querySelectorAll('[data-bxa]').forEach(b => b.onclick = () => { const f = act[b.dataset.bxa]; if (f) f(); }));
+      buildTabs(extra);
     }
   }
   injectUI();
   loadFriends();
   // start hand gestures once the camera is running
-  setInterval(() => { if (S.gestures && B.Cam.stream && window.BKRVision && BKRVision.state.ready && !BKRVision.handsRunning && !HG.game) startHands(); }, 5000);
+  setInterval(() => { if (S.camOn && S.gestures && B.Cam.stream && window.BKRVision && BKRVision.state.ready && !BKRVision.handsRunning && !HG.game) startHands(); }, 5000);
 
-  return { local, identity, drawFace, blaster, gameActive: () => !!HG.game, endGame: () => endGame(), startGame, takePhoto, startVideo, stopVideo, newFriend, explore, deskMode, controller, interviewDemo, gallery, friendsList, headGamesMenu };
+  return { local, identity, drawFace, blaster, elevenBuf, SFX, Beat, gameActive: () => !!HG.game, endGame: () => endGame(), startGame, takePhoto, startVideo, stopVideo, newFriend, explore, deskMode, controller, interviewDemo, gallery, friendsList, headGamesMenu };
 })();
