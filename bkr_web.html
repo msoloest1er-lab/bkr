@@ -140,7 +140,7 @@ button{touch-action:manipulation}
 <body>
 <header>
   <div class="logo">BKR<small>REMOTE CONTROL</small></div>
-  <div class="join"><label for="code" class="note">Robot code</label><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Robot code"><button class="btn hl" id="join">Connect</button></div>
+  <div class="join"><label for="code" class="note">Robot code</label><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Robot code"><button class="btn hl" id="join">Connect</button><button class="btn" id="turnBtn" title="TURN relay settings">TURN</button></div>
   <div class="chips">
     <span class="chip"><i class="off" id="cLink"></i><span id="tLink">Phone · offline</span></span>
     <span class="chip"><i class="off" id="cBody"></i><span id="tBody">Robot body · –</span></span>
@@ -240,7 +240,7 @@ button{touch-action:manipulation}
     try { localStorage.setItem('bkr-code', code); } catch(e){}
     try { peer && peer.destroy(); } catch(e){}
     $('banner').textContent = 'Connecting to robot '+code+'…';
-    peer = new Peer();
+    peer = new Peer({ config:{ iceServers: iceList() } });
     peer.on('open', () => {
       conn = peer.connect('bkr-robot-'+code, { reliable:true });
       conn.on('open', () => { setLinked(true); $('banner').textContent = 'Connected to BKR '+code+'. Hold an arrow to drive. Releasing the button stops the robot.'; log('CONNECTED', 'robot '+code); });
@@ -257,6 +257,28 @@ button{touch-action:manipulation}
     });
     peer.on('error', e => { $('banner').textContent = e.type === 'peer-unavailable' ? 'Robot '+code+' was not found. Is the BKR app open with remote control turned on?' : 'Connection error: '+e.type; log('ERROR', e.type); });
   }
+  // TURN relay (v8): credentials are typed by the user and kept only in this browser (localStorage), never in the code
+  function getTurn(){ try { return JSON.parse(localStorage.getItem('bkr-turn')||'null'); } catch(e){ return null; } }
+  function iceList(){
+    const list = [{ urls:'stun:stun.l.google.com:19302' }];
+    const t = getTurn();
+    if (t && t.host && t.u && t.p){
+      list.push({ urls:['turn:'+t.host+':3478?transport=udp','turn:'+t.host+':3478?transport=tcp','turns:'+t.host+':443?transport=tcp'], username:t.u, credential:t.p });
+    }
+    return list;
+  }
+  function turnLabel(){ const t = getTurn(); $('turnBtn').textContent = (t && t.u) ? 'TURN: on' : 'TURN'; }
+  $('turnBtn').onclick = () => {
+    const t = getTurn() || {};
+    const host = prompt('TURN server address (from your TURN dashboard). Leave empty to switch TURN off.', t.host || 'relay1.expressturn.com');
+    if (host === null) return;
+    if (!host.trim()){ try { localStorage.removeItem('bkr-turn'); } catch(e){} turnLabel(); $('banner').textContent = 'TURN is off.'; return; }
+    const u = prompt('TURN username', t.u || ''); if (u === null) return;
+    const p = prompt('TURN password', ''); if (p === null) return;
+    try { localStorage.setItem('bkr-turn', JSON.stringify({ host:host.trim().replace(/^turns?:/,'').replace(/:\d+.*$/,''), u:u.trim(), p:p.trim() })); } catch(e){}
+    turnLabel(); $('banner').textContent = 'TURN saved in this browser. Press Connect.';
+  };
+  turnLabel();
   $('join').onclick = join;
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
   function send(o){ if (conn && conn.open){ conn.send(o); return true; } return false; }
