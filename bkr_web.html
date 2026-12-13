@@ -141,6 +141,14 @@ button{touch-action:manipulation}
 <header>
   <div class="logo">BKR<small>REMOTE CONTROL</small></div>
   <div class="join"><label for="code" class="note">Robot code</label><input id="code" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="Robot code"><button class="btn hl" id="join">Connect</button><button class="btn" id="turnBtn" title="TURN relay settings">TURN</button></div>
+  <div id="turnBox" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;margin:6px 0;border:1px solid #8A5F00;border-radius:10px;background:#17130C;color:#F4ECDA;font-size:13px">
+    <b style="color:#E9A91B">TURN relay</b>
+    <input id="tHost" placeholder="Server (free.expressturn.com)" autocomplete="off" style="flex:1;min-width:180px;background:#0B0A08;color:#F4ECDA;border:1px solid #8A5F00;border-radius:6px;padding:6px">
+    <input id="tUser" placeholder="Username" autocomplete="off" style="flex:1;min-width:150px;background:#0B0A08;color:#F4ECDA;border:1px solid #8A5F00;border-radius:6px;padding:6px">
+    <input id="tPass" type="password" placeholder="Password" autocomplete="new-password" style="flex:1;min-width:150px;background:#0B0A08;color:#F4ECDA;border:1px solid #8A5F00;border-radius:6px;padding:6px">
+    <button class="btn hl" id="tDone">Done</button><button class="btn" id="tOff">TURN off</button>
+    <span style="opacity:.7">Each box is saved as you paste. Kept only in this browser.</span>
+  </div>
   <div class="chips">
     <span class="chip"><i class="off" id="cLink"></i><span id="tLink">Phone · offline</span></span>
     <span class="chip"><i class="off" id="cBody"></i><span id="tBody">Robot body · –</span></span>
@@ -267,17 +275,13 @@ button{touch-action:manipulation}
     }
     return list;
   }
-  function turnLabel(){ const t = getTurn(); $('turnBtn').textContent = (t && t.u) ? 'TURN: on' : 'TURN'; }
-  $('turnBtn').onclick = () => {
-    const t = getTurn() || {};
-    const host = prompt('TURN server address (from your TURN dashboard). Leave empty to switch TURN off.', t.host || 'relay1.expressturn.com');
-    if (host === null) return;
-    if (!host.trim()){ try { localStorage.removeItem('bkr-turn'); } catch(e){} turnLabel(); $('banner').textContent = 'TURN is off.'; return; }
-    const u = prompt('TURN username', t.u || ''); if (u === null) return;
-    const p = prompt('TURN password', ''); if (p === null) return;
-    try { localStorage.setItem('bkr-turn', JSON.stringify({ host:host.trim().replace(/^turns?:/,'').replace(/:\d+.*$/,''), u:u.trim(), p:p.trim() })); } catch(e){}
-    turnLabel(); $('banner').textContent = 'TURN saved in this browser. Press Connect.';
-  };
+  function turnLabel(){ const t = getTurn(); $('turnBtn').textContent = (t && t.host && t.u && t.p) ? 'TURN: on' : 'TURN'; }
+  function saveTurn(){ const host=$('tHost').value.trim().replace(/^turns?:/,'').replace(/:\d+.*$/,''); const o={ host, u:$('tUser').value.trim(), p:$('tPass').value.trim() }; try { localStorage.setItem('bkr-turn', JSON.stringify(o)); } catch(e){} turnLabel(); }
+  (() => { const t = getTurn() || {}; $('tHost').value = t.host || 'free.expressturn.com'; $('tUser').value = t.u || ''; $('tPass').value = t.p || ''; })();
+  ['tHost','tUser','tPass'].forEach(id => { $(id).addEventListener('input', saveTurn); $(id).addEventListener('change', saveTurn); });
+  $('turnBtn').onclick = () => { const b=$('turnBox'); b.style.display = b.style.display==='none' ? 'flex' : 'none'; };
+  $('tDone').onclick = () => { saveTurn(); $('turnBox').style.display='none'; const t=getTurn(); $('banner').textContent = (t && t.host && t.u && t.p) ? 'TURN saved in this browser. Press Connect.' : 'TURN needs all three boxes filled.'; };
+  $('tOff').onclick = () => { try { localStorage.removeItem('bkr-turn'); } catch(e){} $('tUser').value=''; $('tPass').value=''; turnLabel(); $('banner').textContent = 'TURN is off.'; };
   turnLabel();
   $('join').onclick = join;
   $('code').addEventListener('keydown', e => { if (e.key === 'Enter') join(); });
