@@ -182,6 +182,7 @@ video#camv{position:fixed;width:2px;height:2px;opacity:0;pointer-events:none;lef
   <div class="inline"><button class="btn" id="vEn">Test English</button><button class="btn" id="vAr">Test عربي</button></div>
   <div class="field" style="margin-top:12px"><label for="hear">I talk to BKR in</label><select id="hear"><option value="en-US">English</option><option value="ar-EG">Egyptian Arabic</option></select></div>
   <div class="row"><span>Always listening for the wake word</span><input type="checkbox" id="wakeOn" aria-label="Wake word"></div>
+  <p class="note" id="wakeHeard">Heard: —</p>
   <div class="field"><label for="wake">Wake words (comma separated)</label><input id="wake" value="Hey BKR, Listen to me, بكر, يا بكر"></div>
 
   <div class="sub">Remote control website</div>
@@ -828,6 +829,16 @@ Object.assign(FX,{
     async function speak(text){
       if (!text) return;
       const my = ++stopFlag;
+      if (isAr(text) && S.elKey && AC && window.BKRPlus && BKRPlus.elevenBuf){
+        try {
+          if (AC.state === 'suspended') await AC.resume();
+          const buf = await BKRPlus.elevenBuf(text, AC);
+          if (my !== stopFlag) return;
+          chirp('robot'); await sleepMs(200);
+          usingAudio = true; await playRobot(buf); usingAudio = false;
+          return;
+        } catch(e){ usingAudio = false; logR('arabic voice error: ' + e.message); note('Arabic voice failed, using the normal voice: ' + e.message.slice(0, 90)); }
+      }
       const eng = engine(); const key = eng+'|'+S.fx+'|'+text;
       if (eng !== 'phone' && AC){
         try {
@@ -856,7 +867,7 @@ Object.assign(FX,{
     let rec = null, active = false, wakeLoop = false, wantCmd = false, level = 0, pendWake = null;
     function supported(){ return !!SR; }
     const ALIASES = ['hey bkr','hey baker','hey bakr','hey backer','hey becker','hey bakar','hey beker','hey bekar','hey b k r','hey bk','hi bkr','hi baker','hey vicar','hey bigger','hey packer','يا بكر','هاي بكر','هاي باكر','يا باكر','اهلا بكر'];
-    const WAKE_RE = /(?:^|\s)(?:(?:hi|hey|hay|hello|hallo|ok|okay|yo|ya|oh)\s+(?:b\.?\s?k\.?\s?r|bkr|ba+k+a*r+|ba+k+e+r+|bak+r|backer|bakker|becker|bekar|bucker|packer|bakery|baccar|vicar|bigger|baghar|bakh?ar)|bakkar|بكر|باكر|بكار|بكّار)(?=$|[\s,،.!?])/i;
+    const WAKE_RE = /(?:^|\s)(?:(?:hi|hey|hay|hello|hallo|ok|okay|yo|ya|oh)\s+(?:b\.?\s?k\.?\s?r|bkr|ba+k+a*r+|ba+k+e+r+|bak+r|backer|bakker|becker|bekar|bucker|packer|bakery|baccar|vicar|bigger|baghar|bakh?ar)|^(?:bakkar|bakar|bakr|baker|bakker|becker|backer)|bakkar|بكر|باكر|بكار|بكّار)(?=$|[\s,،.!?])/i;
     function wakeMatch(low){ const m = WAKE_RE.exec(low); if (m) return { i:m.index, len:m[0].length }; const w = wakeWords().find(w => low.includes(w)); return w ? { i:low.indexOf(w), len:w.length } : null; }
     function wakeWords(){ return [...new Set([...S.wake.split(',').map(w => w.trim().toLowerCase()).filter(Boolean), ...ALIASES])].sort((a,b)=>b.length-a.length); }
     function wakeChip(on){ const c = $('wakeChip'); if (c) c.hidden = !on; }
@@ -885,6 +896,7 @@ Object.assign(FX,{
       rec.onresult = e => {
         for (let i=e.resultIndex;i<e.results.length;i++){
           const t = e.results[i][0].transcript.trim(), low = t.toLowerCase();
+          try { const hd = $('wakeHeard'); if (hd) hd.textContent = 'Heard: “' + t + '”'; } catch(err){}
           const w = wakeMatch(low);
           if (!w) continue;
           if (!e.results[i].isFinal){
@@ -904,6 +916,8 @@ Object.assign(FX,{
       try { rec.start(); } catch(e){ wakeLoop = false; }
     }
     function resumeWake(){ if (S.wakeOn) setTimeout(startWake, 600); }
+    // v7 watchdog: if the wake loop died (Android stops it now and then), start it again
+    setInterval(() => { if (S.wakeOn && !wakeLoop && !active && mode === 'idle' && !(typeof Brain !== 'undefined' && Brain.busy)) startWake(); }, 3000);
     return { listenOnce, stopAll, startWake, resumeWake, supported, get active(){ return active; }, get level(){ return level; } };
   })();
 
@@ -1349,7 +1363,13 @@ Object.assign(FX,{
     const INTRO_AR = 'أهلًا! أنا بكر، روبوت رخيص بيحوّل أي موبايل لعقل روبوت. الموبايل هو وشي وودني وعنيا، والـ ESP32 بيحرّك عجلي ودراعاتي. محمد عملني لمسابقة آيسف علشان الموبايلات القديمة تعيش تاني.';
     const NO_AI_EN = "My AI brain isn't connected yet. Add a Gemini or OpenAI key in my settings, and I'll be able to answer anything.";
     const NO_AI_AR = 'عقلي الذكي لسه مش متوصل. حط مفتاح Gemini أو OpenAI في الإعدادات وهقدر أرد على أي سؤال.';
-    const AI_MOODS = MOODS.filter(k => !['restart','glitch','error','loading','scanning','connecting','nonet','lowbat','charging','fullbat','broken','alarm','listening','sneeze'].includes(k));
+    const EMO_GUIDE = { happy:'normal friendly answer', joy:'good news, very happy', laugh:'jokes, funny things', love:'affection, someone is kind to you', shy:'compliments about you', proud:'talking about yourself or an achievement',
+      excited:'plans, games, something fun is coming', curious:'asking the user a question', thinking:'explaining something', idea:'giving a tip or suggestion', surprised:'unexpected fact', amazed:'wow, impressive facts',
+      confused:'unclear question', sad:'bad news', cry:'very sad news', sorry:'apologising', smug:'playful bragging', wink:'playful hint or secret', cool:'confident answer',
+      study:'school, homework, learning', research:'facts and science answers', programmer:'code, computers, technology', scientist:'experiments, chemistry, physics', astronaut:'space, planets, stars',
+      pharaoh:'Egyptian history, pyramids', ahly:'football, Al Ahly', koshari:'food', tea:'drinks', dance:'music, dancing', sing:'songs', sleepy:'tired, night, sleep', hello:'greetings', bye:'goodbyes',
+      thanks:'gratitude', salute:'respect, talking to judges or teachers', yes:'agreeing', no:'disagreeing', hug:'comforting someone', press:'talking about your project, robotics in Egypt, the future', neutral:'plain info' };
+    const AI_MOODS = Object.keys(EMO_GUIDE).filter(k => MOODS.includes(k));
     const SYSTEM = [
       'You are BKR (بكر), a small friendly robot built by an Egyptian student, Mohamed, for the ISEF science fair in Assiut, Egypt.',
       'Your body: any smartphone is your brain and face (screen = eyes, microphone = ears, camera = eyes), on a 4-wheel ESP32 body with two arms and an ultrasonic distance sensor on a turning servo.',
@@ -1359,7 +1379,7 @@ Object.assign(FX,{
       'Return ONLY a JSON object: {"reply": string, "emotion": one of '+JSON.stringify(AI_MOODS)+', "remember": array of 0-3 short facts about the user worth remembering later (their name, likes, school, birthday), or [], "action": {"type": one of ["none","forward","back","left","right","stop","wave","arms_up","arms_down","auto_on","auto_off"], "seconds": number 0-5}}.',
       'Only use a movement action when the user clearly asks you to move. Otherwise use {"type":"none","seconds":0}.'
     ].join('\n') + '\nPick the emotion that best fits your reply; use the richer ones (joy, laugh, proud, curious, shy, excited, study, thanks, sorry, hug, amazed…) when they fit.';
-    const sysText = () => SYSTEM + Memory.prompt();
+    const sysText = () => SYSTEM + '\nEmotion guide (pick the one that fits the reply best, use many different ones): ' + AI_MOODS.map(k => k + ' = ' + EMO_GUIDE[k]).join('; ') + '.' + Memory.prompt();
 
     // built-in intents: work offline, no API key needed
     function local(text){
@@ -1396,10 +1416,11 @@ Object.assign(FX,{
       return { remember: Array.isArray(j.remember) ? j.remember.slice(0,5) : [], reply: String(j.reply||'').slice(0, 600), emotion: MOODS.includes(j.emotion) ? j.emotion : 'neutral',
                action: (j.action && typeof j.action === 'object') ? { type: String(j.action.type||'none'), seconds: Number(j.action.seconds)||0 } : {type:'none',seconds:0} };
     }
+    const langRule = text => isAr(text) ? '\n[Reply ONLY in Egyptian colloquial Arabic (عامية مصرية), never in English and never in formal Arabic.]' : '\n[Reply ONLY in English, never in Arabic.]';
     function context(){ return '\n[Robot status: body '+(Body.state==='on'?'connected':'not connected')+(Body.dist>=0?', obstacle '+Body.dist+' cm ahead':'')+']'; }
     async function askGemini(text){
       const contents = history.slice(-8).map(h => ({ role: h.role === 'assistant' ? 'model' : 'user', parts:[{text:h.text}] }));
-      contents.push({ role:'user', parts:[{ text: text + context() }] });
+      contents.push({ role:'user', parts:[{ text: text + context() + langRule(text) }] });
       const gc = { responseMimeType:'application/json', temperature:0.8, maxOutputTokens:1024 };
       if (/2\.5-flash/.test(S.gModel)) gc.thinkingConfig = { thinkingBudget: 0 };   // faster replies on 2.5 Flash
       const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(S.gModel)+':generateContent', {
@@ -1411,7 +1432,7 @@ Object.assign(FX,{
       return parseJSON(txt);
     }
     async function askOpenAI(text){
-      const messages = [{role:'system', content:sysText()}, ...history.slice(-8).map(h => ({role:h.role, content:h.text})), {role:'user', content: text + context()}];
+      const messages = [{role:'system', content:sysText()}, ...history.slice(-8).map(h => ({role:h.role, content:h.text})), {role:'user', content: text + context() + langRule(text)}];
       const r = await fetch('https://api.openai.com/v1/chat/completions', { method:'POST',
         headers:{'Authorization':'Bearer '+S.oKey,'Content-Type':'application/json'},
         body: JSON.stringify({ model:S.oModel, messages, response_format:{type:'json_object'} }) });
@@ -1424,7 +1445,7 @@ Object.assign(FX,{
       const LM = window.LanguageModel || (window.ai && window.ai.languageModel);
       if (!LM) throw new Error('on-device AI is not available in this browser');
       if (!devSess) devSess = await LM.create({ initialPrompts:[{ role:'system', content: sysText() }] });
-      return parseJSON(await devSess.prompt(text + context()));
+      return parseJSON(await devSess.prompt(text + context() + langRule(text)));
     }
     function fromMemory(text){ const m = Memory.recall(text); return m ? { reply:m.a, emotion:'proud', action:{type:'none'}, source:'memory' } : null; }
     async function think(text){
@@ -1433,7 +1454,10 @@ Object.assign(FX,{
       const prov = S.prov === 'device' ? 'device' : S.prov === 'openai' ? (S.oKey ? 'openai' : (S.gKey ? 'gemini' : null)) : S.prov === 'gemini' ? (S.gKey ? 'gemini' : (S.oKey ? 'openai' : null)) : null;
       if (!prov) return fromMemory(text) || { reply: ar ? NO_AI_AR : NO_AI_EN, emotion:'sad', action:{type:'none'}, source:'built-in' };
       if (prov !== 'device' && !navigator.onLine) return fromMemory(text) || { reply: ar ? 'مفيش نت دلوقتي، ومش فاكر إجابة للسؤال ده. بس أقدر أتحرك وألعب معاك.' : "There's no internet right now, and I don't remember an answer to that. I can still move and play with you.", emotion:'nonet', action:{type:'none'}, source:'built-in' };
-      const res = prov === 'device' ? await askDevice(text) : prov === 'openai' ? await askOpenAI(text) : await askGemini(text);
+      const ask = q => prov === 'device' ? askDevice(q) : prov === 'openai' ? askOpenAI(q) : askGemini(q);
+      let res = await ask(text);
+      // wrong language? ask once more, very clearly
+      if (res.reply && isAr(res.reply) !== ar){ try { const r2 = await ask(text + (ar ? '\n[IMPORTANT: answer in Egyptian Arabic only.]' : '\n[IMPORTANT: answer in English only.]')); if (r2.reply && isAr(r2.reply) === ar) res = r2; } catch(e){} }
       return { ...res, source: prov };
     }
     let busy = false;
@@ -1558,16 +1582,18 @@ Object.assign(FX,{
     }
     function stop(){ clearInterval(timer); timer = null; Track.detach(); if (stream) stream.getTracks().forEach(t=>t.stop()); stream = null; v.srcObject = null; }
     async function flip(){ facing = facing === 'user' ? 'environment' : 'user'; const had = !!stream; stop(); if (had) await start(); return stream; }
+    // v7: the camera runs only when "Camera on" is ticked in Settings, or while a feature (photo, video, games…) uses it
+    const camWanted = () => (S.camOn && (S.track || S.follow)) || (window.__bkrCamHold|0) > 0;
     function startTracking(){
       Track.attach(v);
-      if (!(S.track || S.follow) || facing !== 'user'){ Track.detach(); return; }
+      if (!camWanted() || facing !== 'user'){ Track.detach(); return; }
       Track.run();
     }
     async function ensureForTracking(){
-      const want = S.track || S.follow;
+      const want = camWanted();
       if (want && !stream){ try { await start(); } catch(e){ sysMsg('Tracking needs the camera: ' + e.message, 6000); } }
       else if (stream) startTracking();
-      if (!want) Track.detach();
+      if (!want){ Track.detach(); if (stream && !S.remOn) stop(); }
     }
     return { start, stop, flip, ensureForTracking, startTracking, get stream(){ return stream; }, get facing(){ return facing; } };
   })();
@@ -1713,7 +1739,7 @@ Object.assign(FX,{
     if (S.remOn !== wasRem){ S.remOn ? Remote.enable() : Remote.disable(); }
     if (S.avoid !== wasAvoid) Body.send(S.avoid ? 'AVOID1' : 'AVOID0');
     if (!S.follow) Follow.halt();
-    if (S.track || S.follow) Cam.ensureForTracking(); else if (!S.remOn) Cam.stop();
+    Cam.ensureForTracking();
     Ears.stopAll(); Ears.resumeWake();
   };
   $('newCode').onclick = () => { S.room = String(1000 + Math.floor(Math.random()*9000)); saveS(); $('roomCode').textContent = S.room; if (S.remOn) Remote.enable(); };
